@@ -1,6 +1,7 @@
 package app.wanderbar.wear
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -27,7 +28,11 @@ data class Totals(val avg: Int?, val max: Int?, val kcal: Int?)
  * The watch's exercise tracking (Health Services): one strength-training exercise per workout. Health Services
  * keeps tracking even while this app isn't running; the app only has to start it, end it, and listen when it
  * can.
+ *
+ * Lint calls ExerciseTrackedStatus's constants restricted in this alpha library; Google's own samples use them
+ * the same way.
  */
+@SuppressLint("RestrictedApi")
 object Exercise {
     enum class Start { STARTED, ALREADY_OURS, OTHER_APP, NO_PERMISSION, FAILED }
 

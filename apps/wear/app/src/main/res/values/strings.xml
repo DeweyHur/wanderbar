@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Wanderbar</string>
+    <string name="app_name" translatable="false">Wanderbar</string>
     <string name="idle">Start a workout in the phone app and it\'s recorded here.</string>
     <string name="allow">Allow heart rate</string>
     <string name="allow_background">Allow \"all the time\"</string>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wanderbar</string>
+    <string name="idle">Start a workout in the phone app and it\'s recorded here.</string>
+    <string name="allow">Allow heart rate</string>
+    <string name="allow_background">Allow \"all the time\"</string>
+    <string name="allow_background_hint">So the watch can start recording when the phone starts a workout, allow heart rate all the time.</string>
+    <string name="set_of">Set %1$d of %2$d</string>
+    <string name="next_set">Next: set %1$d of %2$d</string>
+    <string name="rest">Rest</string>
+    <string name="pick">Pick the next exercise on the phone</string>
+    <string name="recording">Recording · %1$s</string>
+    <string name="channel">Workout</string>
+    <string name="started_title">Workout started</string>
+    <string name="started_body">%1$s · tap to see sets and heart rate</string>
+    <string name="rest_over">Rest\'s over · set %1$d of %2$d</string>
+    <string name="other_app">Another workout is running on the watch, so this one isn\'t being recorded here.</string>
+    <string name="no_permission">Open Wanderbar on the watch and allow heart rate to record workouts.</string>
+    <string name="done">Workout saved</string>
+    <string name="bpm">%1$d bpm</string>
+    <string name="minutes">%1$d min</string>
+</resources>

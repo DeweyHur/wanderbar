@@ -1,0 +1,31 @@
+name: Wear OS app
+
+# Builds the watch app (apps/wear) so a change that breaks it shows up right away. The signed bundle for
+# Play is made in mobile-android.yml's play job, which has the upload key.
+on:
+  push:
+    paths: ["apps/wear/**", ".github/workflows/wear.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the watch app
+        run: gradle -p apps/wear --no-daemon assembleRelease lintRelease
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wear
+          path: |
+            apps/wear/app/build/outputs/apk/release/*.apk
+            apps/wear/app/build/reports/lint-results-release.html
+          if-no-files-found: ignore

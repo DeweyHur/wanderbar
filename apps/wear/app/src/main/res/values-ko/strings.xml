@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="idle">폰 앱에서 운동을 시작하면 여기서 기록돼요.</string>
+    <string name="allow">심박 허용하기</string>
+    <string name="allow_background">\"항상 허용\"으로 바꾸기</string>
+    <string name="allow_background_hint">폰에서 운동을 시작할 때 시계가 바로 기록을 시작하려면 심박을 항상 허용해 주세요.</string>
+    <string name="set_of">세트 %1$d / %2$d</string>
+    <string name="next_set">다음: 세트 %1$d / %2$d</string>
+    <string name="rest">휴식</string>
+    <string name="pick">폰에서 다음 동작을 골라 주세요</string>
+    <string name="recording">기록 중 · %1$s</string>
+    <string name="channel">운동</string>
+    <string name="started_title">운동 시작</string>
+    <string name="started_body">%1$s · 눌러서 세트와 심박 보기</string>
+    <string name="rest_over">휴식 끝 · 세트 %1$d / %2$d</string>
+    <string name="other_app">시계에서 다른 운동을 기록하고 있어서 이 운동은 여기서 기록하지 않아요.</string>
+    <string name="no_permission">시계에서 Wanderbar를 열고 심박을 허용해야 운동을 기록할 수 있어요.</string>
+    <string name="done">운동을 저장했어요</string>
+    <string name="bpm">%1$d bpm</string>
+    <string name="minutes">%1$d분</string>
+</resources>

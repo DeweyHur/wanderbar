@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone app finds the watch by this capability. -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>watch</item>
+    </string-array>
+</resources>

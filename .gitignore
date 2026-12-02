@@ -37,3 +37,8 @@ next-env.d.ts
 # Apple keys (push, App Store Connect) never go in git
 *.p8
 *.aab
+# Watch app (Gradle)
+apps/wear/.gradle/
+apps/wear/build/
+apps/wear/app/build/
+apps/wear/local.properties

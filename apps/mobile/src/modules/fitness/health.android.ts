@@ -77,7 +77,8 @@ export async function saveSession(s: HealthSession) {
   if (!(await init())) return false;
   const base = {
     recordType: "ExerciseSession" as const,
-    exerciseType: ExerciseType.STRENGTH_TRAINING,
+    // Samsung Health showed "strength training" as "Other workout"; weightlifting may land on its weights category.
+    exerciseType: ExerciseType.WEIGHTLIFTING,
     startTime: s.startTime,
     endTime: s.endTime,
     title: s.title,

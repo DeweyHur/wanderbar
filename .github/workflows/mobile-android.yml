@@ -107,7 +107,7 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.wanderbar.mobile
           releaseFiles: wanderbar-wear.aab
-          releaseName: "watch ${{ github.run_number }} (${{ github.sha }})"
+          releaseName: "watch ${{ github.run_number }}"
           track: wear:internal
           status: completed
       # A spare copy only: the Play upload above is what matters, so this never fails the run.

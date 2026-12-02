@@ -1,4 +1,4 @@
-import { heartStats, type HealthSession } from "@wanderbar/route";
+import { heartStats, type HealthSession, type WatchSummary } from "@wanderbar/route";
 import { Linking } from "react-native";
 import {
   ExerciseSegmentType,
@@ -26,6 +26,9 @@ const PERMISSIONS = [
   { accessType: "write", recordType: "ExerciseSession" },
   { accessType: "read", recordType: "HeartRate" },
   { accessType: "read", recordType: "ActiveCaloriesBurned" },
+  // The Wanderbar watch app's heart rate and calories, saved with the workout.
+  { accessType: "write", recordType: "HeartRate" },
+  { accessType: "write", recordType: "ActiveCaloriesBurned" },
 ] as const;
 
 let ready: Promise<boolean> | null = null;
@@ -38,8 +41,9 @@ export async function healthState(): Promise<HealthState> {
     if (status === SdkAvailabilityStatus.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) return "needsInstall";
     if (!(await init())) return "unavailable";
     const granted = await getGrantedPermissions();
-    const canWrite = granted.some((p) => p.recordType === "ExerciseSession" && p.accessType === "write");
-    return canWrite ? "on" : "off";
+    // Every permission we ask for, so a new one (the watch's heart rate) brings the connect card back once.
+    const all = PERMISSIONS.every((want) => granted.some((p) => p.recordType === want.recordType && p.accessType === want.accessType));
+    return all ? "on" : "off";
   } catch {
     return "unavailable";
   }
@@ -110,4 +114,40 @@ export async function readWorkoutBody(from: string, to: string) {
     out.kcal = kcal > 0 ? kcal : null;
   } catch {}
   return out;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** The watch app's heart rate samples and calories for a workout (ids keep a re-send from duplicating them). */
+export async function saveWatchBody(s: WatchSummary) {
+  if (!(await init())) return false;
+  const version = Date.now();
+  const records: Parameters<typeof insertRecords>[0] = [];
+  if (s.samples.length) {
+    const first = s.samples[0][0];
+    const last = s.samples[s.samples.length - 1][0];
+    records.push({
+      recordType: "HeartRate",
+      startTime: iso(first),
+      endTime: iso(Math.max(last, first) + 1000),
+      samples: s.samples.map(([t, bpm]) => ({ time: iso(t), beatsPerMinute: bpm })),
+      metadata: { clientRecordId: `${s.workoutId}-hr`, clientRecordVersion: version },
+    });
+  }
+  if (s.kcal) {
+    records.push({
+      recordType: "ActiveCaloriesBurned",
+      startTime: iso(s.startedAt),
+      endTime: iso(s.endedAt),
+      energy: { unit: "kilocalories", value: s.kcal },
+      metadata: { clientRecordId: `${s.workoutId}-kcal`, clientRecordVersion: version },
+    });
+  }
+  if (!records.length) return true;
+  try {
+    await insertRecords(records);
+    return true;
+  } catch {
+    return false;
+  }
 }

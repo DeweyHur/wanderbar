@@ -18,6 +18,9 @@ import {
   tick,
   workoutSummary,
   healthSession,
+  watchState,
+  sameWatchState,
+  type WatchState,
   type DoneSet,
   type Workout,
 } from "@wanderbar/route";
@@ -35,6 +38,8 @@ import { setsText, targetText, volumeText } from "@/modules/fitness/format";
 import { healthState, readWorkoutBody, saveSession } from "@/modules/fitness/health";
 import { buzz, cancelRest, prepareRestAlarm, scheduleRest } from "@/modules/fitness/restAlarm";
 import { workoutStore } from "@/modules/fitness/store";
+import { watchSend } from "@/modules/fitness/watch";
+import { startWatchSync, subscribeWatch, watchBody, watchStatus } from "@/modules/fitness/watchSync";
 
 /**
  * Today's workout: pick any exercise (the machine may be taken) → "Set 2 of 4" with one big button →
@@ -50,6 +55,13 @@ export default function WorkoutScreen() {
   const [home, setHome] = useState<FitnessHome | null>(null);
   const [now, setNow] = useState(() => new Date());
   const latest = useRef<Workout | null>(null);
+  // The watch app mirrors the screen (set, rest end time); only changes are sent.
+  const sentToWatch = useRef<WatchState | null>(null);
+  const [, setWatchTick] = useState(0);
+  useEffect(() => {
+    startWatchSync();
+    return subscribeWatch(() => setWatchTick((n) => n + 1));
+  }, []);
   // Health Connect, once the workout is done: saved there, then the watch's heart rate and calories.
   const [health, setHealth] = useState<{ saved: boolean | null; heart: { avg: number; max: number } | null; kcal: number | null; checked: boolean }>({ saved: null, heart: null, kcal: null, checked: false });
   const readBody = useCallback(async (from: string, to: string) => {
@@ -104,6 +116,14 @@ export default function WorkoutScreen() {
           });
         } else cancelRest();
       }
+      if (next.endedAt && !before?.endedAt) watchSend({ type: "finish", workoutId: next.id, endedAt: Date.parse(next.endedAt) });
+      else if (!next.endedAt) {
+        const mirror = watchState(next, (e) => targetText(t, { ...e, weight: plannedWeight(next, e) }));
+        if (!sameWatchState(sentToWatch.current, mirror)) {
+          sentToWatch.current = mirror;
+          watchSend(mirror);
+        }
+      }
       const setsChanged = !before || before.sets !== next.sets || before.endedAt !== next.endedAt;
       if (!setsChanged) return;
       fitApi.saveWorkout(next).then(
@@ -152,6 +172,10 @@ export default function WorkoutScreen() {
 
   // ---- Done for today ----
   if (w.endedAt) {
+    // The watch app's numbers when it recorded the workout, else what Health Connect has (from Samsung Health).
+    const fromWatch = watchBody(w.id);
+    const heart = fromWatch?.avg && fromWatch.max ? { avg: fromWatch.avg, max: fromWatch.max } : health.heart;
+    const kcal = fromWatch?.kcal ?? health.kcal;
     const sum = workoutSummary(w);
     const next = home?.routine ? nextDay(home.routine.days, w.dayId) : null;
     const leave = async () => {
@@ -167,10 +191,10 @@ export default function WorkoutScreen() {
           <Stat label={t("fitness:workout.sets")} value={String(sum.sets)} />
           <Stat label={t("fitness:workout.volume")} value={volumeText(sum.volume)} />
         </View>
-        {health.heart || health.kcal ? (
+        {heart || kcal ? (
           <View testID="workout-body" style={{ flexDirection: "row", gap: 10 }}>
-            {health.heart ? <Stat label={t("fitness:workout.health.heart")} value={t("fitness:workout.health.heartValue", health.heart)} /> : null}
-            {health.kcal ? <Stat label={t("fitness:workout.health.kcal")} value={t("fitness:workout.health.kcalValue", { n: health.kcal })} /> : null}
+            {heart ? <Stat label={t("fitness:workout.health.heart")} value={t("fitness:workout.health.heartValue", heart)} /> : null}
+            {kcal ? <Stat label={t("fitness:workout.health.kcal")} value={t("fitness:workout.health.kcalValue", { n: kcal })} /> : null}
           </View>
         ) : health.checked ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -198,6 +222,7 @@ export default function WorkoutScreen() {
     const cancel = async () => {
       if (!(await confirm(t("fitness:workout.cancelConfirm"), t("fitness:workout.cancelOk"), t("fitness:workout.keep")))) return;
       await cancelRest();
+      watchSend({ type: "cancel", workoutId: w.id });
       await fitApi.deleteWorkout(w.id).catch(() => {});
       await workoutStore.clear(groupId);
       router.replace({ pathname: "/group/[id]", params: { id: groupId } });
@@ -210,6 +235,7 @@ export default function WorkoutScreen() {
       <FormScroll testID="exercise-list" style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 20, gap: 12 }}>
         {header}
         <Body muted>{t("fitness:workout.elapsed", { n: elapsed })}</Body>
+        {watchStatus(w.id) ? <Body muted>{t(`fitness:workout.watch.${watchStatus(w.id)}`)}</Body> : null}
         {lastSet && lastEx ? (
           <JustDid
             set={lastSet}

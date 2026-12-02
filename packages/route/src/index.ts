@@ -14,3 +14,4 @@ export * from "./placeSearch";
 export * from "./tripPrompt";
 export * from "./fitnessHealth";
 export * from "./arrival";
+export * from "./fitnessWatch";

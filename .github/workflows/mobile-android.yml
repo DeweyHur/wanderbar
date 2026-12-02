@@ -51,7 +51,32 @@ jobs:
           echo "GOOGLE_SERVICES_FILE=$PWD/google-services.json" >> "$GITHUB_ENV"
       - name: Build the app bundle
         working-directory: apps/mobile
+        # The build folder is kept so the watch app (below) can be signed with the same upload key.
+        env:
+          EAS_LOCAL_BUILD_SKIP_CLEANUP: "1"
+          EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-build
         run: npx --yes eas-cli@27 build --platform android --profile production --local --non-interactive --output "$GITHUB_WORKSPACE/wanderbar.aab"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      # The Galaxy Watch app (apps/wear): same application id and upload key, its own version code.
+      - name: Build the watch bundle
+        id: wear
+        continue-on-error: true
+        run: |
+          creds=$(find "$RUNNER_TEMP/eas-build" -name credentials.json | head -1)
+          if [ -z "$creds" ]; then echo "No upload key from the EAS build"; exit 1; fi
+          read_key() { node -e "const c=require(process.argv[1]).android.keystore; process.stdout.write(String(c[process.argv[2]]))" "$creds" "$1"; }
+          export WEAR_KEYSTORE_PATH=$(read_key keystorePath)
+          export WEAR_KEYSTORE_PASSWORD=$(read_key keystorePassword)
+          export WEAR_KEY_ALIAS=$(read_key keyAlias)
+          export WEAR_KEY_PASSWORD=$(read_key keyPassword)
+          echo "::add-mask::$WEAR_KEYSTORE_PASSWORD"
+          echo "::add-mask::$WEAR_KEY_PASSWORD"
+          export WEAR_BUILD_NUMBER=$GITHUB_RUN_NUMBER
+          export WEAR_VERSION_NAME=$(node -e "const m=require('fs').readFileSync('apps/mobile/app.config.ts','utf8').match(/version: \"([0-9.]+)\"/); process.stdout.write(m?m[1]:'0.0.0')")
+          gradle -p apps/wear --no-daemon bundleRelease
+          cp apps/wear/app/build/outputs/bundle/release/app-release.aab wanderbar-wear.aab
       - name: Upload key fingerprint
         working-directory: apps/mobile
         run: npx --yes eas-cli@27 credentials:configure-build --platform android --profile production --non-interactive 2>&1 | tail -20 || true
@@ -70,6 +95,21 @@ jobs:
           releaseName: "${{ github.run_number }} (${{ github.sha }})"
           track: internal
           status: completed
+      # The watch version goes to Play's Wear OS internal testing track (Wear OS has to be added as a form
+      # factor in Play Console once; until then this step fails without failing the phone release).
+      - name: Upload the watch app to Play (Wear OS internal testing)
+        continue-on-error: true
+        env:
+          HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        if: env.HAS_PLAY_KEY == 'true' && steps.wear.outcome == 'success'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.wanderbar.mobile
+          releaseFiles: wanderbar-wear.aab
+          releaseName: "watch ${{ github.run_number }} (${{ github.sha }})"
+          track: wear:internal
+          status: completed
       # A spare copy only: the Play upload above is what matters, so this never fails the run.
       - name: Private draft release with the bundle
         continue-on-error: true
@@ -79,7 +119,9 @@ jobs:
           for id in $(gh api repos/${{ github.repository }}/releases --jq '.[] | select(.draft and ((.name // "") | startswith("wanderbar play"))) | .id'); do
             gh api -X DELETE repos/${{ github.repository }}/releases/$id
           done
-          gh release create "play-build-$GITHUB_RUN_NUMBER" wanderbar.aab --draft --target "$GITHUB_SHA" \
+          files="wanderbar.aab"
+          [ -f wanderbar-wear.aab ] && files="$files wanderbar-wear.aab"
+          gh release create "play-build-$GITHUB_RUN_NUMBER" $files --draft --target "$GITHUB_SHA" \
             --title "wanderbar play bundle (run #$GITHUB_RUN_NUMBER, draft)" \
             --notes "Google Play app bundle of ${GITHUB_SHA::7}. Draft: only visible to the repo owner."
 

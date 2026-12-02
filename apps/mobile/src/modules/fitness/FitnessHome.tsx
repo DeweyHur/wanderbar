@@ -1,4 +1,4 @@
-import { startWorkout, type RoutineDay, type Workout } from "@wanderbar/route";
+import { startWorkout, watchStart, type RoutineDay, type Workout } from "@wanderbar/route";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,8 @@ import { weekdayNames, whenText } from "./format";
 import { connectHealth, healthState, healthSupported, openHealthSettings, type HealthState } from "./health";
 import { askExact, exactAllowed, restAlarmSupported } from "./restAlarm";
 import { workoutStore } from "./store";
+import { watchSend } from "./watch";
+import { askWatch, startWatchSync } from "./watchSync";
 
 /** A fitness group's home: start (or continue) today's workout, this week's attendance, everyone's check-ins. */
 export function FitnessHome({ groupId }: { groupId: string }) {
@@ -29,6 +31,9 @@ export function FitnessHome({ groupId }: { groupId: string }) {
 
   useFocusEffect(
     useCallback(() => {
+      // Anything the watch couldn't deliver while the app was closed (heart rate of the last workout).
+      startWatchSync();
+      askWatch();
       const stored = workoutStore.load(groupId).then(async (s) => {
         // A finished workout that the server already has is done with.
         if (s?.workout.endedAt && s.synced) {
@@ -74,6 +79,8 @@ export function FitnessHome({ groupId }: { groupId: string }) {
     const w = startWorkout({ id: newWorkoutId(), groupId, day, now: new Date() });
     // Saved on the phone first; the check-in reaches the group as soon as there's signal.
     await workoutStore.save(groupId, { workout: w, synced: false });
+    // The watch app (if there is one) starts recording heart rate and calories.
+    watchSend(watchStart(w));
     try {
       await fitApi.saveWorkout(w);
       await workoutStore.save(groupId, { workout: w, synced: true });

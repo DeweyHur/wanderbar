@@ -24,7 +24,7 @@ const config: ExpoConfig = {
   slug: "wanderbar",
   ...(easOwner.startsWith("REPLACE") ? {} : { owner: easOwner }),
   scheme: "wanderbar",
-  version: "0.15.0",
+  version: "0.16.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   // Light or dark follows the choice in Settings (or the phone).
@@ -49,6 +49,9 @@ const config: ExpoConfig = {
       "android.permission.health.WRITE_EXERCISE",
       "android.permission.health.READ_HEART_RATE",
       "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+      // The watch app's heart rate and calories, saved with the workout.
+      "android.permission.health.WRITE_HEART_RATE",
+      "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
     ],
     adaptiveIcon: {
       // Pin-chan on baby pink (assets are drawn by scripts/icon.cjs).

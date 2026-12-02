@@ -1,0 +1,45 @@
+import { parseWatchMessage, type WatchSummary } from "@wanderbar/route";
+import { healthState, saveWatchBody } from "./health";
+import { onWatchMessage, watchSend, watchSupported } from "./watch";
+
+/**
+ * What the watch sent back: whether it's recording each workout, and after a workout its heart rate and
+ * calories. Those go to Health Connect (so Samsung Health has them) and are acknowledged, so the watch drops
+ * its copy; until then it sends them again whenever the phone asks.
+ */
+type WatchStatus = "recording" | "other_app" | "no_permission" | "failed";
+const bodies = new Map<string, WatchSummary>();
+const statuses = new Map<string, WatchStatus>();
+const subscribers = new Set<() => void>();
+let listening = false;
+const notify = () => subscribers.forEach((s) => s());
+
+export function startWatchSync() {
+  if (listening || !watchSupported) return;
+  listening = true;
+  onWatchMessage(async (raw) => {
+    const m = parseWatchMessage(raw);
+    if (!m) return;
+    if (m.type === "watch_status") {
+      statuses.set(m.workoutId, m.status);
+      return notify();
+    }
+    bodies.set(m.workoutId, m);
+    notify();
+    if ((await healthState()) === "on") await saveWatchBody(m);
+    await watchSend({ type: "ack", workoutId: m.workoutId });
+  });
+}
+
+/** Ask the watch for anything it couldn't deliver (the phone app was closed when the workout ended). */
+export const askWatch = () => (watchSupported ? watchSend({ type: "sync" }) : Promise.resolve(false));
+
+export const watchBody = (workoutId: string) => bodies.get(workoutId) ?? null;
+export const watchStatus = (workoutId: string) => statuses.get(workoutId) ?? null;
+
+export function subscribeWatch(cb: () => void) {
+  subscribers.add(cb);
+  return () => {
+    subscribers.delete(cb);
+  };
+}

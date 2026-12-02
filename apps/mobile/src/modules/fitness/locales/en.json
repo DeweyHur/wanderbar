@@ -125,6 +125,12 @@
       "kcalValue": "{{n}} kcal",
       "noHeart": "No heart rate from a watch yet. It can take a few minutes to sync.",
       "reload": "Check again"
+    },
+    "watch": {
+      "recording": "The watch is recording this workout (heart rate, calories).",
+      "other_app": "Another workout is running on the watch, so it isn't recording this one.",
+      "no_permission": "Open Wanderbar on the watch and allow heart rate so it can record workouts.",
+      "failed": "The watch couldn't start recording this workout."
     }
   }
 }

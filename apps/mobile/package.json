@@ -33,6 +33,7 @@
     "expo-share-intent": "^9.0.0",
     "expo-splash-screen": "~58.0.13",
     "expo-status-bar": "~58.0.4",
+    "expo-wearable-messaging": "^1.0.2",
     "i18next": "^26.7.1",
     "leaflet": "^1.9.4",
     "react": "19.3.0",

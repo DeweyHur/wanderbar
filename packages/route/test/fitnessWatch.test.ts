@@ -52,3 +52,15 @@ describe("watch → phone", () => {
     expect(parseWatchMessage("hi")).toBeNull();
   });
 });
+
+describe("live heart rate", () => {
+  it("parses and goes stale", async () => {
+    const { liveBpm } = await import("../src/fitnessWatch");
+    const at = Date.parse("2026-12-02T20:00:00Z");
+    expect(parseWatchMessage({ type: "hr", workoutId: "w-1", bpm: 118.4, at })).toEqual({ type: "hr", workoutId: "w-1", bpm: 118, at });
+    expect(parseWatchMessage({ type: "hr", workoutId: "w-1", bpm: 999, at })).toBeNull();
+    expect(liveBpm({ bpm: 118, at }, at + 5_000)).toBe(118);
+    expect(liveBpm({ bpm: 118, at }, at + 60_000)).toBeNull();
+    expect(liveBpm(null, at)).toBeNull();
+  });
+});

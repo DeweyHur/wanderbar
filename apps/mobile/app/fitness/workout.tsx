@@ -39,7 +39,7 @@ import { healthState, readWorkoutBody, saveSession } from "@/modules/fitness/hea
 import { buzz, cancelRest, prepareRestAlarm, scheduleRest } from "@/modules/fitness/restAlarm";
 import { workoutStore } from "@/modules/fitness/store";
 import { watchSend } from "@/modules/fitness/watch";
-import { startWatchSync, subscribeWatch, watchBody, watchStatus } from "@/modules/fitness/watchSync";
+import { liveHeart, startWatchSync, subscribeWatch, watchBody, watchStatus } from "@/modules/fitness/watchSync";
 
 /**
  * Today's workout: pick any exercise (the machine may be taken) → "Set 2 of 4" with one big button →
@@ -75,7 +75,12 @@ export default function WorkoutScreen() {
     let live = true;
     (async () => {
       if ((await healthState()) !== "on") return;
-      const session = healthSession(done);
+      const base = healthSession(done);
+      // A short summary in the title, in case Samsung Health shows it ("Legs · abs · 4 exercises, 15 sets").
+      const session = base && {
+        ...base,
+        title: t("fitness:workout.health.title", { day: done.dayName, exercises: new Set(done.sets.map((x) => x.exerciseId)).size, sets: done.sets.length }),
+      };
       const saved = session ? await saveSession(session) : null;
       if (live) setHealth((h) => ({ ...h, saved }));
       if (live) await readBody(done.startedAt, done.endedAt!);
@@ -83,7 +88,7 @@ export default function WorkoutScreen() {
     return () => {
       live = false;
     };
-  }, [endedAt, readBody]);
+  }, [endedAt, readBody, t]);
   useGroupLook(groupId);
 
   useEffect(() => {
@@ -236,7 +241,10 @@ export default function WorkoutScreen() {
     return (
       <FormScroll testID="exercise-list" style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 20, gap: 12 }}>
         {header}
-        <Body muted>{t("fitness:workout.elapsed", { n: elapsed })}</Body>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Body muted>{t("fitness:workout.elapsed", { n: elapsed })}</Body>
+          <Heart bpm={liveHeart(w.id, now.getTime())} />
+        </View>
         {watchStatus(w.id) ? <Body muted>{t(`fitness:workout.watch.${watchStatus(w.id)}`)}</Body> : null}
         {lastSet && lastEx ? (
           <JustDid
@@ -293,6 +301,7 @@ export default function WorkoutScreen() {
       {header}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Chip label={`‹ ${t("fitness:workout.back")}`} onPress={() => commit(closeExercise(w))} />
+        <Heart bpm={liveHeart(w.id, now.getTime())} />
       </View>
       <Text style={{ color: c.text, fontSize: 24, fontWeight: "700", textAlign: "center" }}>{e.name}</Text>
 
@@ -453,5 +462,16 @@ function JustDid({ set, label, step, onEdit }: { set: DoneSet; label: string; st
       )}
       <WeightStepper weight={set.weight} unit={set.unit} step={step} onChange={(weight) => onEdit({ weight })} />
     </Card>
+  );
+}
+
+/** The watch's heart rate right now (nothing when the watch isn't measuring). */
+function Heart({ bpm }: { bpm: number | null }) {
+  const c = useColors();
+  if (bpm == null) return null;
+  return (
+    <Text testID="live-heart" accessibilityLabel={`${bpm} bpm`} style={{ color: c.pink, fontSize: 22, fontWeight: "700" }}>
+      ♥ {bpm}
+    </Text>
   );
 }

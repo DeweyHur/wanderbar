@@ -123,7 +123,8 @@
       "kcal": "칼로리",
       "kcalValue": "{{n}}kcal",
       "noHeart": "아직 워치 심박이 없어요. 동기화에 몇 분 걸릴 수 있어요.",
-      "reload": "다시 불러오기"
+      "reload": "다시 불러오기",
+      "title": "{{day}} · {{exercises}}개 동작 {{sets}}세트"
     },
     "watch": {
       "recording": "시계가 이 운동을 기록하고 있어요 (심박, 칼로리).",
@@ -131,5 +132,11 @@
       "no_permission": "시계에서 Wanderbar를 열고 심박을 허용해야 운동을 기록할 수 있어요.",
       "failed": "시계에서 이 운동 기록을 시작하지 못했어요."
     }
+  },
+  "history": {
+    "empty": "아직 마친 운동이 없어요.",
+    "noHeart": "이 운동의 심박 기록이 없어요 (시계에서 Health Connect로 들어와요).",
+    "avg": "평균 {{n}}",
+    "max": "최고 {{n}}"
   }
 }

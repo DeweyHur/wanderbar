@@ -1,4 +1,4 @@
-import { parseWatchMessage, type WatchSummary } from "@wanderbar/route";
+import { liveBpm, parseWatchMessage, type WatchSummary } from "@wanderbar/route";
 import { healthState, saveWatchBody } from "./health";
 import { onWatchMessage, watchSend, watchSupported } from "./watch";
 
@@ -10,6 +10,7 @@ import { onWatchMessage, watchSend, watchSupported } from "./watch";
 type WatchStatus = "recording" | "other_app" | "no_permission" | "failed";
 const bodies = new Map<string, WatchSummary>();
 const statuses = new Map<string, WatchStatus>();
+const live = new Map<string, { bpm: number; at: number }>();
 const subscribers = new Set<() => void>();
 let listening = false;
 const notify = () => subscribers.forEach((s) => s());
@@ -20,6 +21,10 @@ export function startWatchSync() {
   onWatchMessage(async (raw) => {
     const m = parseWatchMessage(raw);
     if (!m) return;
+    if (m.type === "hr") {
+      live.set(m.workoutId, { bpm: m.bpm, at: m.at });
+      return notify();
+    }
     if (m.type === "watch_status") {
       statuses.set(m.workoutId, m.status);
       return notify();
@@ -36,6 +41,8 @@ export const askWatch = () => (watchSupported ? watchSend({ type: "sync" }) : Pr
 
 export const watchBody = (workoutId: string) => bodies.get(workoutId) ?? null;
 export const watchStatus = (workoutId: string) => statuses.get(workoutId) ?? null;
+/** The watch's heart rate right now, or null when it hasn't sent one lately. */
+export const liveHeart = (workoutId: string, now = Date.now()) => liveBpm(live.get(workoutId), now);
 
 export function subscribeWatch(cb: () => void) {
   subscribers.add(cb);

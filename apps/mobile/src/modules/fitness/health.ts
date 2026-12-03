@@ -12,3 +12,4 @@ export const openHealthSettings = () => {};
 export const saveSession = async (_s: HealthSession): Promise<boolean> => false;
 export const readWorkoutBody = async (_from: string, _to: string): Promise<{ heart: { avg: number; max: number } | null; kcal: number | null }> => ({ heart: null, kcal: null });
 export const saveWatchBody = async (_s: WatchSummary): Promise<boolean> => false;
+export const readHeartSamples = async (_from: string, _to: string): Promise<{ time: number; bpm: number }[]> => [];

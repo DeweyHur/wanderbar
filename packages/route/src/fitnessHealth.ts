@@ -107,3 +107,30 @@ export function heartStats(samples: { beatsPerMinute: number }[]): { avg: number
   if (!bpm.length) return null;
   return { avg: Math.round(bpm.reduce((a, b) => a + b, 0) / bpm.length), max: Math.max(...bpm), count: bpm.length };
 }
+
+/**
+ * Heart rate over a workout as `count` columns for a small chart: each column's average (null where the
+ * watch has nothing), plus the overall low and high for the scale.
+ */
+export function heartColumns(samples: { time: number; bpm: number }[], start: number, end: number, count: number) {
+  const cols: (number | null)[] = Array.from({ length: count }, () => null);
+  if (!(end > start) || count < 1) return { cols, min: null as number | null, max: null as number | null };
+  const sums = new Array<number>(count).fill(0);
+  const ns = new Array<number>(count).fill(0);
+  for (const s of samples) {
+    if (s.time < start || s.time > end || !(s.bpm > 0)) continue;
+    const i = Math.min(count - 1, Math.floor(((s.time - start) / (end - start)) * count));
+    sums[i] += s.bpm;
+    ns[i]++;
+  }
+  let min: number | null = null;
+  let max: number | null = null;
+  for (let i = 0; i < count; i++) {
+    if (!ns[i]) continue;
+    const v = Math.round(sums[i] / ns[i]);
+    cols[i] = v;
+    min = min == null ? v : Math.min(min, v);
+    max = max == null ? v : Math.max(max, v);
+  }
+  return { cols, min, max };
+}

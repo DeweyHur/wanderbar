@@ -18,6 +18,8 @@ export type WatchState = {
 };
 export type WatchToPhone =
   | { type: "watch_status"; workoutId: string; status: "recording" | "other_app" | "no_permission" | "failed" }
+  /** The heart rate right now (every few seconds while the watch app's workout service runs). */
+  | { type: "hr"; workoutId: string; bpm: number; at: number }
   | WatchSummary;
 export type WatchSummary = {
   type: "summary";
@@ -63,6 +65,11 @@ export function parseWatchMessage(raw: unknown): WatchToPhone | null {
   if (m.type === "watch_status" && (m.status === "recording" || m.status === "other_app" || m.status === "no_permission" || m.status === "failed")) {
     return { type: "watch_status", workoutId, status: m.status };
   }
+  if (m.type === "hr") {
+    const bpm = num(m.bpm, 25, 250);
+    const at = num(m.at, 1e12, 1e13);
+    return bpm != null && at != null ? { type: "hr", workoutId, bpm: Math.round(bpm), at } : null;
+  }
   if (m.type !== "summary") return null;
   const startedAt = num(m.startedAt, 1e12, 1e13);
   const endedAt = num(m.endedAt, 1e12, 1e13);
@@ -88,3 +95,7 @@ export function parseWatchMessage(raw: unknown): WatchToPhone | null {
     samples,
   };
 }
+
+/** A live heart rate counts while it's this fresh (the watch sends every few seconds). */
+export const LIVE_HEART_MS = 20_000;
+export const liveBpm = (last: { bpm: number; at: number } | null | undefined, now: number) => (last && now - last.at <= LIVE_HEART_MS ? last.bpm : null);

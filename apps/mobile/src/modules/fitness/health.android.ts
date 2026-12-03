@@ -152,3 +152,17 @@ export async function saveWatchBody(s: WatchSummary) {
     return false;
   }
 }
+
+/** Every heart-rate sample in a time range (a workout), oldest first, for the history chart. */
+export async function readHeartSamples(from: string, to: string) {
+  if (!(await init())) return [];
+  try {
+    const { records } = await readRecords("HeartRate", { timeRangeFilter: { operator: "between", startTime: from, endTime: to } });
+    return records
+      .flatMap((r) => r.samples)
+      .map((s) => ({ time: Date.parse(s.time), bpm: s.beatsPerMinute }))
+      .sort((a, b) => a.time - b.time);
+  } catch {
+    return [];
+  }
+}

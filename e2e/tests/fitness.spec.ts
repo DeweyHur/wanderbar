@@ -97,6 +97,16 @@ test("fitness: a 3-day split, sets with a rest timer, check-in, the next day of 
   await expect(visible(page, "checkin").first()).toContainText("Lifter · Chest · shoulders · triceps");
   await expect(visible(page, "checkin").first()).toContainText("3 sets");
 
+  // My workouts: the latest one opens with its sets by exercise (no watch on the web: no heart rate).
+  await button(page, "My workouts").click();
+  const past = visible(page, "past-workout").first();
+  await expect(past).toContainText("Chest · shoulders · triceps");
+  await expect(past).toContainText("3 sets");
+  await expect(visible(page, "workout-detail")).toContainText("Bench press");
+  await expect(visible(page, "workout-detail")).toContainText("62.5kg×8, 62.5kg×10");
+  await expect(visible(page, "workout-detail")).toContainText("Dips");
+  await page.goBack();
+
   const mine = await (await page.request.get(`/api/groups/${groupId}/workouts`)).json();
   const bench = mine.workouts[0].sets.filter((s: { name: string }) => s.name === "Bench press");
   expect(bench.map((s: { set: number; reps: number; weight: number }) => [s.set, s.reps, s.weight])).toEqual([

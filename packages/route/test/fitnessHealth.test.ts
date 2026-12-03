@@ -61,3 +61,20 @@ it("heartStats", () => {
   expect(heartStats([{ beatsPerMinute: 100 }, { beatsPerMinute: 151 }, { beatsPerMinute: 120 }, { beatsPerMinute: 0 }])).toEqual({ avg: 124, max: 151, count: 3 });
   expect(heartStats([])).toBeNull();
 });
+
+it("heartColumns: averages per column, gaps stay empty", async () => {
+  const { heartColumns } = await import("../src/fitnessHealth");
+  const s = Date.parse("2026-12-02T20:00:00Z");
+  const r = heartColumns(
+    [
+      { time: s + 10_000, bpm: 100 },
+      { time: s + 20_000, bpm: 110 },
+      { time: s + 250_000, bpm: 150 },
+      { time: s - 1, bpm: 90 },
+    ],
+    s,
+    s + 300_000,
+    3,
+  );
+  expect(r).toEqual({ cols: [105, null, 150], min: 105, max: 150 });
+});

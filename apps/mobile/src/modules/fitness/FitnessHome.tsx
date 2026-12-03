@@ -137,6 +137,7 @@ export function FitnessHome({ groupId }: { groupId: string }) {
       {home.routine ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Chip label={t("fitness:home.editRoutine")} onPress={() => router.push({ pathname: "/fitness/routine", params: { group: groupId } })} />
+          <Chip label={t("fitness:home.history")} onPress={() => router.push({ pathname: "/fitness/history", params: { group: groupId } })} />
         </View>
       ) : null}
 

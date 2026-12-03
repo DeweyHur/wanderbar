@@ -18,7 +18,12 @@ import androidx.health.services.client.data.ExerciseTrackedStatus
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
 import java.time.Instant
 
 /** Heart rate (average, highest) and calories for a finished workout. */
@@ -37,6 +42,10 @@ object Exercise {
     enum class Start { STARTED, ALREADY_OURS, OTHER_APP, NO_PERMISSION, FAILED }
 
     private val TYPE = ExerciseType.STRENGTH_TRAINING
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** The phone gets the live heart rate at most this often. */
+    private const val LIVE_EVERY_MS = 5_000L
+    private var liveSentAt = 0L
 
     /** Runtime permissions the watch needs to record heart rate (Wear OS 6 split body sensors into health ones). */
     fun heartPermission(): String =
@@ -80,8 +89,19 @@ object Exercise {
             .map { it.getTimeInstant(boot).toEpochMilli() to it.value.toInt() }
             .filter { it.second in 25..250 }
         if (points.isEmpty()) return
-        Store.bpm.value = points.maxBy { it.first }.second
+        val latest = points.maxBy { it.first }
+        Store.bpm.value = latest.second
+        Store.bpmAt = latest.first
         Store.addSamples(ctx, id, points)
+        // Live heart rate for the phone's workout screen, and in the watch's status notification.
+        val now = System.currentTimeMillis()
+        if (now - liveSentAt >= LIVE_EVERY_MS) {
+            liveSentAt = now
+            Store.current.value?.let { Notes.status(ctx, it) }
+            scope.launch {
+                PhoneLink.send(ctx, JSONObject().put("type", "hr").put("workoutId", id).put("bpm", latest.second).put("at", latest.first))
+            }
+        }
     }
 
     private fun callback(ctx: Context, onUpdate: (ExerciseUpdate) -> Unit = {}) = object : ExerciseUpdateCallback {

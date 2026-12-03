@@ -2,6 +2,7 @@ import type { DoneSet, RoutineDay, WeightUnit, Workout } from "@wanderbar/route"
 import { api } from "@/core/api";
 
 export type Routine = { days: RoutineDay[]; weeklyGoal: number; unit: WeightUnit };
+export type PastWorkout = { id: string; dayName: string; startedAt: string; endedAt: string | null; minutes: number | null; sets: DoneSet[] };
 export type FitnessHome = {
   timezone: string;
   routine: Routine | null;
@@ -25,6 +26,8 @@ export const fitApi = {
       body: { groupId: w.groupId, dayId: w.dayId, dayName: w.dayName, startedAt: w.startedAt, endedAt: w.endedAt, sets: w.sets },
     }),
   deleteWorkout: (id: string) => api(`/api/workouts/${id}`, { method: "DELETE" }),
+  /** My finished workouts here, newest first, with their sets (only mine). */
+  myWorkouts: (groupId: string) => api<{ workouts: PastWorkout[] }>(`/api/groups/${groupId}/workouts`),
 };
 
 /** An id the phone makes, so a workout started without signal is the same row once it syncs. */

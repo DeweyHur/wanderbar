@@ -80,10 +80,15 @@ object Notes {
     }
 
     /** What the line says now: the rest's next set, the set being done, or "pick the next exercise". */
-    private fun line(ctx: Context, c: Current) = when {
-        c.phase == "rest" -> ctx.getString(R.string.next_set, c.set, c.total)
-        c.exercise != null -> "${c.exercise} · " + ctx.getString(R.string.set_of, c.set, c.total)
-        else -> ctx.getString(R.string.pick)
+    private fun line(ctx: Context, c: Current): String {
+        val what = when {
+            c.phase == "rest" -> ctx.getString(R.string.next_set, c.set, c.total)
+            c.exercise != null -> "${c.exercise} · " + ctx.getString(R.string.set_of, c.set, c.total)
+            else -> ctx.getString(R.string.pick)
+        }
+        // The heart rate while it's fresh (the watch app's service is measuring).
+        val bpm = Store.bpm.value
+        return if (bpm != null && System.currentTimeMillis() - Store.bpmAt < 20_000) "$what · ♥ $bpm" else what
     }
 
     /**

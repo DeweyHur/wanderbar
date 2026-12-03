@@ -55,6 +55,8 @@ object Store {
     val current: StateFlow<Current?> = _current
     /** Latest heart rate while the watch app or its service is running. */
     val bpm = MutableStateFlow<Int?>(null)
+    /** When [bpm] was measured (a stale one isn't shown). */
+    @Volatile var bpmAt = 0L
     private var lastSampleAt = 0L
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

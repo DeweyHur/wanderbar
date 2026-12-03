@@ -41,6 +41,8 @@ class PhoneListenerService : WearableListenerService() {
             // A new workout (or the same one sent again): don't drop the samples of the same one.
             if (Store.current.value?.workoutId != c.workoutId) Store.clearSamples(ctx, c.workoutId)
             Store.setCurrent(ctx, c)
+            RestAlarm.cancel(ctx)
+            Notes.status(ctx, c)
             val status = when (Exercise.start(ctx)) {
                 Exercise.Start.STARTED, Exercise.Start.ALREADY_OURS -> {
                     Notes.info(ctx, ctx.getString(R.string.started_title), ctx.getString(R.string.started_body, c.dayName))
@@ -63,23 +65,27 @@ class PhoneListenerService : WearableListenerService() {
         private fun state(ctx: Context, msg: JSONObject) {
             val cur = Store.current.value ?: return
             if (cur.workoutId != msg.optString("workoutId")) return
-            Store.setCurrent(
-                ctx,
-                cur.copy(
+            val next = cur.copy(
                     exercise = msg.optStringOrNull("exercise"),
                     set = msg.optInt("set"),
                     total = msg.optInt("total"),
                     phase = msg.optStringOrNull("phase"),
                     endsAt = if (msg.has("endsAt") && !msg.isNull("endsAt")) msg.optLong("endsAt") else null,
                     target = msg.optStringOrNull("target"),
-                ),
-            )
+                )
+            Store.setCurrent(ctx, next)
+            // A rest: the watch rings at its end by itself. Anything else: no alarm pending.
+            val ends = next.endsAt
+            if (next.phase == "rest" && ends != null) RestAlarm.schedule(ctx, ends) else RestAlarm.cancel(ctx)
+            Notes.status(ctx, next)
         }
 
         private suspend fun finish(ctx: Context, workoutId: String, endedAt: Long) {
             val cur = Store.current.value
+            RestAlarm.cancel(ctx)
             val totals = Exercise.end(ctx)
             WorkoutService.stop(ctx)
+            Notes.clearStatus(ctx)
             Store.setCurrent(ctx, null)
             Notes.clearInfo(ctx)
             if (totals == null && Store.samples(ctx, workoutId).isEmpty()) return
@@ -101,8 +107,10 @@ class PhoneListenerService : WearableListenerService() {
 
         private suspend fun cancel(ctx: Context) {
             val id = Store.current.value?.workoutId
+            RestAlarm.cancel(ctx)
             Exercise.end(ctx)
             WorkoutService.stop(ctx)
+            Notes.clearStatus(ctx)
             Store.setCurrent(ctx, null)
             if (id != null) Store.clearSamples(ctx, id)
             Notes.clearInfo(ctx)

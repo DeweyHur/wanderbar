@@ -13,10 +13,13 @@
     <string name="channel">Workout</string>
     <string name="started_title">Workout started</string>
     <string name="started_body">%1$s · tap to see sets and heart rate</string>
-    <string name="rest_over">Rest\'s over · set %1$d of %2$d</string>
     <string name="other_app">Another workout is running on the watch, so this one isn\'t being recorded here.</string>
     <string name="no_permission">Open Wanderbar on the watch and allow heart rate to record workouts.</string>
     <string name="done">Workout saved</string>
     <string name="bpm">%1$d bpm</string>
     <string name="minutes">%1$d min</string>
+    <string name="status_channel">Workout status</string>
+    <string name="rest_over_title">Rest\'s over</string>
+    <string name="allow_exact">Allow on-time rest alarms</string>
+    <string name="allow_exact_hint">So the watch buzzes right when a rest ends, allow \"Alarms &amp; reminders\".</string>
 </resources>

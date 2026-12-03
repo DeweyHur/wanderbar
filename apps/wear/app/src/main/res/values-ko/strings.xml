@@ -12,10 +12,13 @@
     <string name="channel">운동</string>
     <string name="started_title">운동 시작</string>
     <string name="started_body">%1$s · 눌러서 세트와 심박 보기</string>
-    <string name="rest_over">휴식 끝 · 세트 %1$d / %2$d</string>
     <string name="other_app">시계에서 다른 운동을 기록하고 있어서 이 운동은 여기서 기록하지 않아요.</string>
     <string name="no_permission">시계에서 Wanderbar를 열고 심박을 허용해야 운동을 기록할 수 있어요.</string>
     <string name="done">운동을 저장했어요</string>
     <string name="bpm">%1$d bpm</string>
     <string name="minutes">%1$d분</string>
+    <string name="status_channel">운동 진행 상황</string>
+    <string name="rest_over_title">휴식 끝</string>
+    <string name="allow_exact">휴식 알림 제시간에</string>
+    <string name="allow_exact_hint">휴식이 끝나는 순간 시계가 울리도록 \"알람 및 리마인더\"를 허용해 주세요.</string>
 </resources>

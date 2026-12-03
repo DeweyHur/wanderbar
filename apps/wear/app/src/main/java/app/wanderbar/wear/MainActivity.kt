@@ -1,6 +1,9 @@
 package app.wanderbar.wear
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -74,6 +77,7 @@ private fun Screen() {
     val bpm by Store.bpm.collectAsState()
     var heartOk by remember { mutableStateOf(Exercise.granted(ctx, Exercise.heartPermission())) }
     var backgroundOk by remember { mutableStateOf(Exercise.granted(ctx, Exercise.backgroundPermission())) }
+    var exactOk by remember { mutableStateOf(RestAlarm.exactAllowed(ctx)) }
     val askForeground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         heartOk = Exercise.granted(ctx, Exercise.heartPermission())
     }
@@ -96,6 +100,7 @@ private fun Screen() {
         val c = current
         // Re-read the clock on every tick so the countdowns move.
         val nowMs = remember(now) { System.currentTimeMillis() }
+        LaunchedEffect(now / 4) { exactOk = RestAlarm.exactAllowed(ctx) }
         when {
             !heartOk -> {
                 Text(stringResource(R.string.idle), textAlign = TextAlign.Center, fontSize = 14.sp)
@@ -111,6 +116,17 @@ private fun Screen() {
             }
             c == null -> {
                 Text(stringResource(R.string.idle), textAlign = TextAlign.Center, fontSize = 15.sp)
+                if (!exactOk && Build.VERSION.SDK_INT >= 31) {
+                    Text(stringResource(R.string.allow_exact_hint), textAlign = TextAlign.Center, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Button(
+                        onClick = {
+                            runCatching {
+                                ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) { Text(stringResource(R.string.allow_exact), fontSize = 12.sp) }
+                }
                 if (!backgroundOk) {
                     Text(stringResource(R.string.allow_background_hint), textAlign = TextAlign.Center, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     Button(

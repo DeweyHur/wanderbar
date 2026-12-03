@@ -107,7 +107,9 @@ export default function WorkoutScreen() {
       workoutStore.save(groupId, { workout: next, synced: false });
       const restChanged = next.phase?.kind === "rest" ? !(before?.phase?.kind === "rest" && before.phase.endsAt === next.phase.endsAt) : before?.phase?.kind === "rest";
       if (restChanged) {
-        if (next.phase?.kind === "rest") {
+        // When the watch is recording, it buzzes at the end of the rest itself (a phone notification would
+        // reach the wrist too, a second buzz).
+        if (next.phase?.kind === "rest" && watchStatus(next.id) !== "recording") {
           const cur = currentSet(next)!;
           scheduleRest(new Date(next.phase.endsAt), {
             title: t("fitness:workout.restOverTitle"),

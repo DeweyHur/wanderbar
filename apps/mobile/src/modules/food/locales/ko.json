@@ -217,7 +217,8 @@
     "from": {
       "gmaps": "구글맵에서 받음",
       "yelp": "옐프에서 받음",
-      "other": "공유받은 내용"
+      "other": "공유받은 내용",
+      "listing": "매물 링크에서 받음 (Zillow, Redfin, Realtor.com)"
     },
     "noGroup": "먼저 로그인하고 그룹을 열어 주세요.",
     "button": "공유",
@@ -375,7 +376,8 @@
       "sight": "명소",
       "venue": "이벤트 장소",
       "stay": "숙소",
-      "other": "기타"
+      "other": "기타",
+      "home": "매물"
     },
     "typeLabel": "어떤 곳인가요",
     "allTypes": "전체 {{count}}",
@@ -384,7 +386,8 @@
       "venue": "장소 평가",
       "stay": "묵어 보니 어땠어요?",
       "other": "평가",
-      "food": "이 집 어땠어요?"
+      "food": "이 집 어땠어요?",
+      "home": "어땠어요?"
     },
     "events": "여기서 본 이벤트",
     "noEvents": "아직 없어요. 여기서 본 공연·경기를 남겨 보세요.",
@@ -412,5 +415,9 @@
     "hourTitle": "1시간 뒤: {{name}}",
     "driveMin_one": "{{count}}분",
     "driveMin_other": "{{count}}분"
+  },
+  "house": {
+    "prompt": "{{name}} 어땠어요? 기억날 때 탐방 기록을 남기세요.",
+    "recordNow": "탐방 기록하기"
   }
 }

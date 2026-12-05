@@ -97,7 +97,7 @@ export const invites = pgTable(
 /** Food module: restaurant, its menus, and dishes made at home. Board game module: games. */
 export const itemType = pgEnum("item_type", ["restaurant", "menu", "dish", "game", "property", "event"]);
 /** What kind of place a saved place is (from Google's type when saved): each has its own page. */
-export const placeType = pgEnum("place_type", ["food", "sight", "venue", "stay", "other"]);
+export const placeType = pgEnum("place_type", ["food", "sight", "venue", "stay", "other", "home"]);
 export const linkKind = pgEnum("link_kind", ["yelp", "gmaps", "bgg", "bga", "rulebook", "video", "other", "tts", "zillow", "redfin", "realtor"]);
 
 export const items = pgTable(
@@ -371,6 +371,8 @@ export const planStops = pgTable(
     placeKind: text("place_kind"),
     /** A time you can't move (a reservation, a show): be there by then. Null = whenever. */
     fixedAt: timestamp("fixed_at", { withTimezone: true }),
+    /** A Zillow / Redfin / Realtor.com listing: the stop is a house to see (an open house). */
+    listingUrl: text("listing_url").notNull().default(""),
     orderIndex: integer("order_index").notNull().default(0),
     status: stopStatus("status").notNull().default("pending"),
     createdAt: createdAt(),

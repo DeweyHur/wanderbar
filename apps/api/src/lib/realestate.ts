@@ -2,7 +2,7 @@ import { addressKey, CHECK_KEYS, parseListingUrl, QUICK, RE_LIMITS, ROOMS, SCORE
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
-import { externalLinks, groups, items, photos, propertyDetails, tours, users } from "../db/schema";
+import { externalLinks, groups, items, photos, propertyDetails, restaurantDetails, tours, users } from "../db/schema";
 import { badRequest, forbidden, HttpError, notFound } from "./errors";
 import { googleAvailable, placeDetails } from "./google";
 import { requireMember } from "./groups";
@@ -70,17 +70,64 @@ const zipOf = (address: string) => /\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/.exec(
 const compact = <T>(m: Partial<Record<string, T | null>> | undefined) =>
   m ? (Object.fromEntries(Object.entries(m).filter(([, v]) => v !== null && v !== undefined && v !== "")) as Record<string, T>) : undefined;
 
+/**
+ * A house: an item with listing facts. Either a place of kind "home" in a route group (the usual way:
+ * open houses are route stops) or a house in an older real-estate group. A home place gets its facts row
+ * the first time it's opened.
+ */
 async function memberProperty(db: Db, itemId: string, userId: string) {
-  const [row] = await db
-    .select({ item: items, detail: propertyDetails })
-    .from(items)
-    .innerJoin(propertyDetails, eq(propertyDetails.itemId, items.id))
-    .where(and(eq(items.id, itemId), eq(items.type, "property")));
+  const load = () =>
+    db
+      .select({ item: items, detail: propertyDetails })
+      .from(items)
+      .innerJoin(propertyDetails, eq(propertyDetails.itemId, items.id))
+      .where(eq(items.id, itemId));
+  let [row] = await load();
+  if (!row) {
+    const [home] = await db
+      .select({ groupId: items.groupId, address: restaurantDetails.address, name: items.name })
+      .from(items)
+      .innerJoin(restaurantDetails, eq(restaurantDetails.itemId, items.id))
+      .where(and(eq(items.id, itemId), eq(restaurantDetails.placeType, "home")));
+    if (home) {
+      await requireMember(db, home.groupId, userId).catch(() => {
+        throw notFound("property.not_found");
+      });
+      await ensureHome(db, home.groupId, itemId, home.address || home.name);
+      [row] = await load();
+    }
+  }
   if (!row) throw notFound("property.not_found");
   const role = await requireMember(db, row.item.groupId, userId).catch(() => {
     throw notFound("property.not_found");
   });
   return { ...row, role };
+}
+
+/**
+ * Gives a place of kind "home" its facts row (once) and files the listing link on it.
+ * Another house in the group at the same address keeps its row; this one gets the address as typed.
+ */
+export async function ensureHome(db: Db, groupId: string, itemId: string, address: string, listing?: { source: "zillow" | "redfin" | "realtor"; url: string } | null) {
+  const a = address.trim();
+  const [taken] = await db
+    .select({ itemId: propertyDetails.itemId })
+    .from(propertyDetails)
+    .where(and(eq(propertyDetails.groupId, groupId), eq(propertyDetails.addressKey, addressKey(a))));
+  await db
+    .insert(propertyDetails)
+    .values({ itemId, groupId, address: a, addressKey: taken && taken.itemId !== itemId ? `${addressKey(a)}#${itemId}` : addressKey(a), city: cityOf(a), zip: zipOf(a) })
+    .onConflictDoNothing();
+  if (listing) await db.insert(externalLinks).values({ itemId, kind: listing.source, url: listing.url }).onConflictDoNothing();
+}
+
+/** The group's home place at this address, if any (so the same house shared twice is one place). */
+export async function homeAt(db: Db, groupId: string, address: string) {
+  const [row] = await db
+    .select({ itemId: propertyDetails.itemId })
+    .from(propertyDetails)
+    .where(and(eq(propertyDetails.groupId, groupId), eq(propertyDetails.addressKey, addressKey(address))));
+  return row?.itemId ?? null;
 }
 
 async function groupTz(db: Db, groupId: string) {
@@ -257,7 +304,9 @@ export async function updateProperty(db: Db, id: string, userId: string, edit: P
       .where(and(eq(propertyDetails.groupId, item.groupId), eq(propertyDetails.addressKey, key)));
     if (other && other.itemId !== id) throw duplicate(other.itemId);
     Object.assign(set, { address: edit.address, addressKey: key, city: cityOf(edit.address), zip: zipOf(edit.address) });
-    await db.update(items).set({ name: edit.address, updatedAt: new Date() }).where(eq(items.id, id));
+    // A real-estate group's house is named by its address; a home place keeps its own name and address.
+    if (item.type === "property") await db.update(items).set({ name: edit.address, updatedAt: new Date() }).where(eq(items.id, id));
+    else await db.update(restaurantDetails).set({ address: edit.address }).where(eq(restaurantDetails.itemId, id));
   }
   for (const k of ["price", "beds", "baths", "sqft", "lotSqft", "yearBuilt", "hoaMonthly", "openHouse", "stage", "rejectReason"] as const) {
     if (edit[k] !== undefined) (set as Record<string, unknown>)[k] = edit[k];
@@ -325,8 +374,13 @@ async function myTour(db: Db, tourId: string, userId: string) {
 export async function tourOf(db: Db, tourId: string, userId: string) {
   const t = await myTour(db, tourId, userId);
   const [who] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, t.userId));
-  const [d] = await db.select({ address: propertyDetails.address }).from(propertyDetails).where(eq(propertyDetails.itemId, t.itemId));
-  return { ...tourDto(t, who, userId), propertyId: t.itemId, address: d?.address ?? "" };
+  const [d] = await db
+    .select({ address: propertyDetails.address, type: items.type })
+    .from(propertyDetails)
+    .innerJoin(items, eq(items.id, propertyDetails.itemId))
+    .where(eq(propertyDetails.itemId, t.itemId));
+  // A home place opens on the place page (the route's), a real-estate group's house on its own page.
+  return { ...tourDto(t, who, userId), propertyId: t.itemId, address: d?.address ?? "", page: d?.type === "property" ? ("property" as const) : ("restaurant" as const) };
 }
 
 /** Only my own tour. The first time it gets an overall score the group hears about it. */
@@ -338,8 +392,12 @@ export async function updateTour(db: Db, tourId: string, userId: string, input: 
   await db.update(tours).set({ ...v, updatedAt: now }).where(eq(tours.id, tourId));
   await db.update(propertyDetails).set({ updatedAt: now }).where(eq(propertyDetails.itemId, t.itemId));
   if (t.overall === null && typeof v.overall === "number") {
-    const [d] = await db.select({ address: propertyDetails.address }).from(propertyDetails).where(eq(propertyDetails.itemId, t.itemId));
-    notifyGroup(db, t.groupId, userId, { type: "tour", who: await displayName(db, userId), name: d?.address ?? "", score: v.overall, itemId: t.itemId });
+    const [d] = await db
+      .select({ address: propertyDetails.address, type: items.type, name: items.name })
+      .from(propertyDetails)
+      .innerJoin(items, eq(items.id, propertyDetails.itemId))
+      .where(eq(propertyDetails.itemId, t.itemId));
+    notifyGroup(db, t.groupId, userId, { type: "tour", who: await displayName(db, userId), name: d?.type === "property" ? d.address : (d?.name ?? ""), score: v.overall, itemId: t.itemId, page: d?.type === "property" ? "property" : "restaurant" });
   }
   return tourOf(db, tourId, userId);
 }

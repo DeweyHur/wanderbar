@@ -37,7 +37,8 @@ export type Tour = {
   heard: string;
   updatedAt: string;
 };
-export type TourDetail = Tour & { propertyId: string; address: string };
+/** page: where the house is shown ("restaurant" = a home place in the route group). */
+export type TourDetail = Tour & { propertyId: string; address: string; page: "restaurant" | "property" };
 
 export type Facts = {
   price: number | null;

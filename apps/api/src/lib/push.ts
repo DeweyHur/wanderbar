@@ -23,7 +23,7 @@ export type PushEvent =
   | { type: "game_rating"; who: string; name: string; score: number; review?: string; again?: boolean; itemId: string }
   | { type: "photo"; who: string; name: string; itemId: string; kind: "restaurant" | "menu" | "dish" | "property" }
   | { type: "property"; who: string; name: string; itemId: string }
-  | { type: "tour"; who: string; name: string; score: number; itemId: string }
+  | { type: "tour"; who: string; name: string; score: number; itemId: string; page?: "property" | "restaurant" }
   | { type: "night_edit"; who: string; at: Date; tz: string; nightId: string }
   | { type: "rsvp"; who: string; status: "going" | "maybe" | "no"; at: Date; tz: string; nightId: string }
   | { type: "night_new"; at: Date; tz: string; nightId: string }
@@ -150,8 +150,9 @@ export function pushPath(e: PushEvent) {
     case "game_rating":
       return `/game/${e.itemId}`;
     case "property":
-    case "tour":
       return `/property/${e.itemId}`;
+    case "tour":
+      return `/${e.page ?? "property"}/${e.itemId}`;
     case "rating":
     case "photo":
     case "edit":

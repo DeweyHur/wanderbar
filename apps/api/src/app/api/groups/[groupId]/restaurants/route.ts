@@ -19,6 +19,7 @@ const Body = z.object({
   memo: z.string().max(2000).optional(),
   tags: z.array(z.string().max(60)).max(30).optional(),
   visitedOn: z.string().max(10).optional(),
+  listingUrl: z.string().max(2000).optional(),
 });
 
 /** Save a restaurant (from a share, a Google pick or typing). 200 with created=false when it already exists. */

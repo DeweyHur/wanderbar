@@ -1,6 +1,15 @@
+import { firstUrl, parseListingUrl } from "./realestate";
 import { parseSharedText } from "./sharedText";
 
-export type ParsedPlace = { name: string; address: string; mapsUrl: string; yelpUrl: string; source: "gmaps" | "yelp" | "other" };
+export type ParsedPlace = {
+  name: string;
+  address: string;
+  mapsUrl: string;
+  yelpUrl: string;
+  source: "gmaps" | "yelp" | "listing" | "other";
+  /** A Zillow / Redfin / Realtor.com listing: the house (an open house to see). */
+  listingUrl?: string;
+};
 
 const isYelp = (u: string) => /(^|\.)yelp\.(com|to|ca|co\.uk)\b|\/\/yelp\.to\//i.test(u);
 const isGoogleMaps = (u: string) => /maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|maps\.google\./i.test(u);
@@ -17,6 +26,9 @@ function yelpName(line: string) {
 
 /** Turns shared text from Google Maps, Yelp or anything else into a place to add. */
 export function parseSharedPlace(text: string, title?: string | null): ParsedPlace {
+  // A listing link carries the address in the URL: the house's street is its name.
+  const listing = parseListingUrl(firstUrl(text) ?? "");
+  if (listing) return { name: listing.street, address: listing.address, mapsUrl: "", yelpUrl: "", source: "listing", listingUrl: listing.url };
   const p = parseSharedText(text, title);
   const url = p.mapsUrl ?? "";
   if (url && isYelp(url)) {

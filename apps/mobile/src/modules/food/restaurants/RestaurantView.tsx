@@ -23,6 +23,7 @@ import { RatingBadge } from "./Stars";
 import { EventList, PlaceTypePicker, placeTypeLabel } from "./PlaceParts";
 import { Reviews } from "./Reviews";
 import { VisitList } from "./VisitList";
+import { HouseSection } from "../../realestate/HouseSection";
 import type { PlaceType } from "@wanderbar/route";
 import { FormScroll } from "@/components/FormScroll";
 
@@ -121,7 +122,7 @@ export function RestaurantView({ id, existing, top, refreshKey }: { id: string; 
         {r.memo ? <Body muted>{r.memo}</Body> : null}
         <View style={{ flexDirection: "row", gap: 16 }}>
           <Link label="Google Maps" onPress={() => Linking.openURL(Links.googlePlace(r.name, r.address, r.googlePlaceId, r.mapsUrl))} />
-          <Link label={t("food:route.yelp")} onPress={() => Linking.openURL(r.yelpUrl || Links.yelpSearch(r.name, r.address))} />
+          {r.placeType !== "home" && <Link label={t("food:route.yelp")} onPress={() => Linking.openURL(r.yelpUrl || Links.yelpSearch(r.name, r.address))} />}
         </View>
       </Card>
 
@@ -139,14 +140,17 @@ export function RestaurantView({ id, existing, top, refreshKey }: { id: string; 
       </View>
       {panel === "route" && <AddToRoute restaurant={r} />}
 
+      {/* A house to see (open house): its listing, our visits by room and scores, where it stands. */}
+      {r.placeType === "home" && <HouseSection key={`${r.id}-${refreshKey ?? ""}`} id={r.id} />}
+
       {/* Every place is rated itself (a restaurant too, menu or not); a restaurant's menus are rated on top. */}
-      <Reviews
+      {r.placeType !== "home" && <Reviews
         title={t(`food:place.reviewsTitle.${r.placeType}`)}
         ratings={r.reviews}
         me={me}
         onSave={(stars, review) => run(restaurantApi.ratePlace(r.id, stars, review))}
         onRemove={() => run(restaurantApi.unratePlace(r.id))}
-      />
+      />}
       {r.placeType === "food" && (
         <>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: "700", marginTop: 6 }}>{t("food:menu.title")}</Text>

@@ -59,9 +59,9 @@ export type NewPhoto = {
 
 export async function addPhoto(db: Db, itemId: string, userId: string, f: NewPhoto) {
   const { item } = await memberItem(db, itemId, userId);
-  const room = item.type === "property" && f.room && (ROOMS as readonly string[]).includes(f.room) ? f.room : null;
+  const room = f.room && (ROOMS as readonly string[]).includes(f.room) ? f.room : null;
   let tourId: string | null = null;
-  if (item.type === "property" && f.tourId) {
+  if (f.tourId) {
     const [t] = await db.select({ itemId: tours.itemId }).from(tours).where(eq(tours.id, f.tourId));
     if (!t || t.itemId !== item.id) throw badRequest("photo.tour_invalid");
     tourId = f.tourId;
@@ -93,7 +93,8 @@ export async function addPhoto(db: Db, itemId: string, userId: string, f: NewPho
     .insert(photos)
     .values({ id, groupId: item.groupId, itemId, uploadedBy: userId, blobPath, contentType: f.contentType, thumbPath, thumbType, width: f.width ?? null, height: f.height ?? null, takenAt, room, tourId })
     .returning();
-  if (takenAt && item.type !== "property") await recordFromPhoto(db, item, userId, takenAt);
+  // A house photo taken on a visit doesn't log a place visit (the tour is the record).
+  if (takenAt && item.type !== "property" && !tourId) await recordFromPhoto(db, item, userId, takenAt);
   if (!recent) notifyGroup(db, item.groupId, userId, { type: "photo", who: await displayName(db, userId), name: item.name, itemId: item.id, kind: item.type as "restaurant" | "menu" | "dish" | "property" });
   const [who] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId));
   return dto(row, who);

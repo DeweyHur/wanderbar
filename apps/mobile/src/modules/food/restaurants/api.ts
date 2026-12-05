@@ -79,6 +79,8 @@ export type NewRestaurant = {
   visitedOn?: string;
   tags?: string[];
   placeType?: PlaceType;
+  /** A Zillow / Redfin / Realtor.com listing: saved as a house to see. */
+  listingUrl?: string;
 };
 export type RestaurantEdit = Partial<Pick<Restaurant, "name" | "address" | "hoursRaw" | "yelpUrl" | "mapsUrl" | "category" | "memo" | "tags" | "placeType">>;
 export type MenuInput = { name?: string; priceMinor?: number | null; memo?: string };

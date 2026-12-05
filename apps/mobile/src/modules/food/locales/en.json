@@ -217,7 +217,8 @@
     "from": {
       "gmaps": "From Google Maps",
       "yelp": "From Yelp",
-      "other": "Shared text"
+      "other": "Shared text",
+      "listing": "From a listing (Zillow, Redfin, Realtor.com)"
     },
     "noGroup": "Sign in and open a group first.",
     "button": "Share",
@@ -375,7 +376,8 @@
       "sight": "Sight",
       "venue": "Event venue",
       "stay": "Stay",
-      "other": "Other"
+      "other": "Other",
+      "home": "House to see"
     },
     "typeLabel": "What kind of place",
     "allTypes": "All {{count}}",
@@ -384,7 +386,8 @@
       "venue": "The venue",
       "stay": "How was the stay?",
       "other": "Ratings",
-      "food": "How was it?"
+      "food": "How was it?",
+      "home": "How was it?"
     },
     "events": "Events here",
     "noEvents": "No events yet. Add what you saw here.",
@@ -412,5 +415,9 @@
     "hourTitle": "In an hour: {{name}}",
     "driveMin_one": "{{count}} min drive",
     "driveMin_other": "{{count}} min drive"
+  },
+  "house": {
+    "prompt": "How was {{name}}? Record the visit while it's fresh.",
+    "recordNow": "Record the visit"
   }
 }

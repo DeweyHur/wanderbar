@@ -1,3 +1,5 @@
+import { parseListingUrl } from "@wanderbar/route";
+import { ensureHome, homeAt } from "./realestate";
 import { categoryFromGoogleType, coordsFromMapsUrl, isFoodCategory, isPlaceType, placeQuery, placeTypeFromGoogle, yelpAlias, type PlaceType } from "@wanderbar/route";
 import { cleanTags, setTags, tagsByItem } from "./tags";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -42,6 +44,8 @@ export type NewRestaurant = {
   lng?: number | null;
   /** No "saved a place" notification (places filed from a day route). */
   quiet?: boolean;
+  /** A Zillow / Redfin / Realtor.com listing: saved as a house to see ("home"), with its address and link. */
+  listingUrl?: string;
 };
 
 export type RestaurantEdit = {
@@ -172,12 +176,26 @@ async function saveRestaurant(db: Db, groupId: string, userId: string, input: Ne
   if (input.placeType !== undefined && !isPlaceType(input.placeType)) throw badRequest("restaurant.type_invalid");
   let name = (input.name ?? "").trim();
   let address = (input.address ?? "").trim();
+  const listing = input.listingUrl?.trim() ? parseListingUrl(input.listingUrl) : null;
+  if (input.listingUrl?.trim() && !listing) throw badRequest("property.link_unreadable");
+  if (listing) {
+    name ||= listing.street;
+    address ||= listing.address;
+    input = { ...input, placeType: "home" };
+    // The same house shared again (from another site too) is the same place.
+    const same = await homeAt(db, groupId, address);
+    if (same) {
+      await ensureHome(db, groupId, same, address, listing);
+      return { restaurant: await getRestaurant(db, same, userId), created: false };
+    }
+  }
   const yelpUrl = input.yelpUrl?.trim() ? tidyYelpUrl(await resolveShortLink(input.yelpUrl)) : "";
   const mapsUrl = (input.mapsUrl ?? "").trim();
   const alias = yelpUrl ? yelpAlias(yelpUrl) : null;
   if (!name && !input.googlePlaceId) throw badRequest("restaurant.name_required");
 
   const merge = async (existingId: string) => {
+    if (listing) await ensureHome(db, groupId, existingId, address, listing);
     await addLinkIfMissing(db, existingId, "yelp", yelpUrl);
     await addLinkIfMissing(db, existingId, "gmaps", mapsUrl);
     return { restaurant: await getRestaurant(db, existingId, userId), created: false };
@@ -194,7 +212,8 @@ async function saveRestaurant(db: Db, groupId: string, userId: string, input: Ne
     address,
     near: resolvedMaps ? coordsFromMapsUrl(resolvedMaps) : null,
   });
-  let googlePlaceKey: string | null = g?.googlePlaceId ?? null;
+  // A house is its address: Google only gives where it is (never merged into a business found there).
+  let googlePlaceKey: string | null = listing ? null : (g?.googlePlaceId ?? null);
   if (googlePlaceKey) {
     const sameGoogle = await byKey(db, groupId, { googlePlaceKey });
     if (sameGoogle) {
@@ -232,15 +251,16 @@ async function saveRestaurant(db: Db, groupId: string, userId: string, input: Ne
     yelpAlias: alias,
     googlePlaceKey,
     address,
-    lat: linked?.lat ?? input.lat ?? null,
-    lng: linked?.lng ?? input.lng ?? null,
+    lat: linked?.lat ?? input.lat ?? (listing ? g?.lat : null) ?? null,
+    lng: linked?.lng ?? input.lng ?? (listing ? g?.lng : null) ?? null,
     hoursRaw: linked?.hoursRaw ?? "",
     hoursFetchedAt: linked ? new Date() : null,
     photoName: linked?.photoName || null,
     placeType: type,
   });
+  if (type === "home") await ensureHome(db, groupId, item.id, address, listing);
   if (yelpUrl) await setLink(db, item.id, "yelp", yelpUrl);
-  else if (linked?.lat != null && linked.lng != null) await findOwnYelpPage(db, groupId, item.id, name, { lat: linked.lat, lng: linked.lng });
+  else if (type !== "home" && linked?.lat != null && linked.lng != null) await findOwnYelpPage(db, groupId, item.id, name, { lat: linked.lat, lng: linked.lng });
   if (mapsUrl || linked?.mapsUrl) await setLink(db, item.id, "gmaps", mapsUrl || linked!.mapsUrl);
   return { restaurant: await getRestaurant(db, item.id, userId), created: true };
 }
@@ -563,6 +583,10 @@ export async function updateRestaurant(db: Db, id: string, userId: string, edit:
   }
   if (edit.mapsUrl !== undefined) await setLink(db, id, "gmaps", edit.mapsUrl);
   if (Object.keys(detailSet).length) await db.update(restaurantDetails).set(detailSet).where(eq(restaurantDetails.itemId, id));
+  if (edit.placeType === "home") {
+    const [d] = await db.select({ address: restaurantDetails.address }).from(restaurantDetails).where(eq(restaurantDetails.itemId, id));
+    await ensureHome(db, item.groupId, id, d?.address || itemSet.name || item.name);
+  }
   if (!recently(item.updatedAt)) notifyGroup(db, item.groupId, userId, { type: "edit", who: await displayName(db, userId), name: itemSet.name ?? item.name, itemId: id, kind: "restaurant" });
   return getRestaurant(db, id, userId);
 }
@@ -795,12 +819,13 @@ export async function fileStopAsRestaurant(
   db: Db,
   groupId: string,
   userId: string,
-  stop: { id: string; name: string; address: string; mapsUrl: string; yelpUrl: string; googlePlaceId: string; itemId: string | null; lat?: number | null; lng?: number | null },
+  stop: { id: string; name: string; address: string; mapsUrl: string; yelpUrl: string; googlePlaceId: string; itemId: string | null; lat?: number | null; lng?: number | null; listingUrl?: string },
 ): Promise<string | null | undefined> {
   if (stop.itemId) return stop.itemId;
   let type: PlaceType | null = null;
   let details: PlaceDetails | null = null;
-  if (stop.googlePlaceId && googleAvailable()) {
+  if (stop.listingUrl && parseListingUrl(stop.listingUrl)) type = "home";
+  else if (stop.googlePlaceId && googleAvailable()) {
     try {
       details = await placeDetails(stop.googlePlaceId, null);
       type = placeTypeFromGoogle(details.primaryType, details.types) ?? "other";
@@ -822,6 +847,7 @@ export async function fileStopAsRestaurant(
       placeType: type,
       lat: stop.lat ?? null,
       lng: stop.lng ?? null,
+      listingUrl: type === "home" ? stop.listingUrl : undefined,
       // Somewhere new to eat is news (as before); every other stop quietly becomes a place.
       quiet: type !== "food",
     });

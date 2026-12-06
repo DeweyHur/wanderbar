@@ -7,7 +7,7 @@ import { loadLastGroup, saveLastGroup } from "@/core/lastGroup";
 import { useSession } from "@/core/session";
 import { FormScroll } from "@/components/FormScroll";
 
-const KIND: Record<string, string> = { food: "group.kindFood", boardgame: "group.kindBoardgame", fitness: "group.kindFitness", realestate: "group.kindRealestate" };
+const KIND: Record<string, string> = { food: "group.kindFood", boardgame: "group.kindBoardgame", fitness: "group.kindFitness" };
 const ICON: Record<string, string> = { food: "🍜", boardgame: "🎲", fitness: "💪", realestate: "🏠" };
 
 /** All my groups: tap one to open it; or make a new one. */

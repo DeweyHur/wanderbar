@@ -4,8 +4,8 @@ import { signIn } from "@/lib/auth";
 import { acceptInvite, createGroup, createInvite } from "@/lib/groups";
 import { addPhoto } from "@/lib/photos";
 import { addStops, applyFlow, createPlan, getPlan } from "@/lib/plans";
-import { pushPath } from "@/lib/push";
-import { createTour, getProperty, tourOf, updateProperty, updateTour } from "@/lib/realestate";
+import { pushPath, pushText } from "@/lib/push";
+import { createTour, deleteTour, getProperty, tourOf, TourBody, updateProperty, updateTour } from "@/lib/realestate";
 import { createRestaurant, getRestaurant, listRestaurants, updateRestaurant } from "@/lib/restaurants";
 import { profile, testDb } from "./db";
 
@@ -48,7 +48,7 @@ describe("open houses in the route", () => {
     // Facts typed in; my visit with a score; the house moves to "seen".
     await updateProperty(db, house.itemId!, me, { price: 950000, beds: 3, openHouse: "Sun 1–4pm" });
     const tour = await createTour(db, house.itemId!, me, {}, NOW);
-    expect(tour).toMatchObject({ page: "restaurant", propertyId: house.itemId });
+    expect(tour).toMatchObject({ propertyId: house.itemId, address: "1234 W Main St, Torrance, CA 90501" });
     await updateTour(db, tour.id, me, { overall: 8, pros: "big yard" }, NOW);
     const after = await getProperty(db, house.itemId!, friend);
     expect(after).toMatchObject({ price: 950000, beds: 3, stage: "toured", openHouse: "Sun 1–4pm" });
@@ -89,11 +89,29 @@ describe("open houses in the route", () => {
     expect(p).toMatchObject({ room: "kitchen", tourId: tour.id });
     // A visit photo doesn't add a second place visit.
     expect((await getRestaurant(db, restaurant.id, me)).visits).toHaveLength(0);
-    expect((await tourOf(db, tour.id, friend)).page).toBe("restaurant");
+    expect((await tourOf(db, tour.id, friend)).propertyId).toBe(restaurant.id);
   });
 
   it("a visit's push opens the place page", () => {
-    expect(pushPath({ type: "tour", who: "a", name: "x", score: 8, itemId: "p1", page: "restaurant" })).toBe("/restaurant/p1");
-    expect(pushPath({ type: "tour", who: "a", name: "x", score: 8, itemId: "p1" })).toBe("/property/p1");
+    expect(pushText("ko", { type: "tour", who: "지수", name: "1 A St", score: 8, itemId: "p1" })).toBe("🏠 지수님이 1 A St에 다녀와서 8/10점을 줬어요");
+    expect(pushPath({ type: "tour", who: "a", name: "x", score: 8, itemId: "p1" })).toBe("/restaurant/p1");
+  });
+
+  it("visits: only my own can change; scores are checked; null clears; no future dates; facts edits refuse another house's address", async () => {
+    const { restaurant: a } = await createRestaurant(db, groupId, me, { listingUrl: ZILLOW });
+    const { restaurant: b } = await createRestaurant(db, groupId, me, { listingUrl: "https://www.redfin.com/CA/Hawthorne/13915-Cerise-Ave-90250/home/7" });
+    const mine = await createTour(db, a.id, me, {}, NOW);
+    const saved = await updateTour(db, mine.id, me, TourBody.parse({ scores: { light: 5, noise: 2 }, checks: { ac: true, roofWorry: false }, roomNotes: { kitchen: "dark" }, quick: "again" }), NOW);
+    expect(saved).toMatchObject({ scores: { light: 5, noise: 2 }, checks: { ac: true, roofWorry: false }, roomNotes: { kitchen: "dark" }, quick: "again" });
+    expect((await updateTour(db, mine.id, me, TourBody.parse({ scores: { light: 5, noise: null } }), NOW)).scores).toEqual({ light: 5 });
+    expect(await status(updateTour(db, mine.id, friend, { overall: 1 }))).toBe(403);
+    expect(await status(deleteTour(db, mine.id, friend))).toBe(403);
+    expect(() => TourBody.parse({ overall: 11 })).toThrow();
+    expect(() => TourBody.parse({ scores: { light: 6 } })).toThrow();
+    expect(() => TourBody.parse({ scores: { nope: 3 } })).toThrow();
+    expect(await status(createTour(db, a.id, me, { visitedOn: "2026-12-31" }, NOW))).toBe(400);
+    expect(await status(updateProperty(db, b.id, me, { address: "1234 West Main Street, Torrance, CA 90501" }))).toBe(409);
+    expect(await status(updateProperty(db, b.id, me, { url: "https://example.com" }))).toBe(400);
+    expect((await updateProperty(db, a.id, friend, { stage: "rejected", rejectReason: "freeway noise" })).rejectReason).toBe("freeway noise");
   });
 });

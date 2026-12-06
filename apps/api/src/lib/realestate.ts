@@ -28,16 +28,6 @@ const Facts = {
   openHouse: z.string().max(RE_LIMITS.note).optional(),
   memo: z.string().max(RE_LIMITS.text).optional(),
 };
-export const NewPropertyBody = z.object({
-  url: z.string().max(2000).optional(),
-  googlePlaceId: z.string().max(300).optional(),
-  sessionToken: z.string().max(200).optional(),
-  address: z.string().trim().max(RE_LIMITS.address).optional(),
-  stage: z.enum(STAGES).optional(),
-  ...Facts,
-});
-export type NewProperty = z.infer<typeof NewPropertyBody>;
-
 export const PropertyEditBody = z.object({
   address: z.string().trim().min(1).max(RE_LIMITS.address).optional(),
   stage: z.enum(STAGES).optional(),
@@ -70,11 +60,7 @@ const zipOf = (address: string) => /\b(\d{5})(?:-\d{4})?\b(?!.*\b\d{5}\b)/.exec(
 const compact = <T>(m: Partial<Record<string, T | null>> | undefined) =>
   m ? (Object.fromEntries(Object.entries(m).filter(([, v]) => v !== null && v !== undefined && v !== "")) as Record<string, T>) : undefined;
 
-/**
- * A house: an item with listing facts. Either a place of kind "home" in a route group (the usual way:
- * open houses are route stops) or a house in an older real-estate group. A home place gets its facts row
- * the first time it's opened.
- */
+/** A house: a place of kind "home" (open houses are route stops) with its facts row, made the first time it's opened. */
 async function memberProperty(db: Db, itemId: string, userId: string) {
   const load = () =>
     db
@@ -135,122 +121,6 @@ async function groupTz(db: Db, groupId: string) {
   return g?.timezone ?? "UTC";
 }
 
-/** Saves a house from a listing link, a Google place or a typed address. An existing house (same address) is returned instead. */
-export async function createProperty(db: Db, groupId: string, userId: string, input: NewProperty) {
-  await requireMember(db, groupId, userId);
-  let address = input.address?.trim() ?? "";
-  let city = "";
-  let zip = "";
-  let lat: number | null = null;
-  let lng: number | null = null;
-  let googlePlaceId: string | null = null;
-  let link: { kind: "zillow" | "redfin" | "realtor"; url: string } | null = null;
-
-  if (input.url?.trim()) {
-    const parsed = parseListingUrl(input.url);
-    if (!parsed) throw badRequest("property.link_unreadable");
-    address = parsed.address;
-    city = parsed.city;
-    zip = parsed.zip;
-    link = { kind: parsed.source, url: parsed.url };
-  } else if (input.googlePlaceId) {
-    if (!googleAvailable()) throw badRequest("google.unavailable");
-    const p = await placeDetails(input.googlePlaceId, input.sessionToken ?? null);
-    address = p.address || p.name;
-    lat = p.lat;
-    lng = p.lng;
-    googlePlaceId = p.googlePlaceId;
-  }
-  if (!address) throw badRequest("property.address_required");
-  city ||= cityOf(address);
-  zip ||= zipOf(address);
-  const key = addressKey(address);
-
-  const [existing] = await db
-    .select({ itemId: propertyDetails.itemId })
-    .from(propertyDetails)
-    .where(and(eq(propertyDetails.groupId, groupId), eq(propertyDetails.addressKey, key)));
-  if (existing) {
-    if (link) await db.insert(externalLinks).values({ itemId: existing.itemId, ...link }).onConflictDoNothing();
-    return { property: await getProperty(db, existing.itemId, userId), created: false };
-  }
-
-  // No transactions on the Neon HTTP driver: insert in order and undo the item if a later insert fails.
-  const [item] = await db
-    .insert(items)
-    .values({ groupId, module: "realestate", type: "property", name: address, memo: input.memo ?? "", createdBy: userId })
-    .returning({ id: items.id });
-  const itemId = item.id;
-  try {
-    await db.insert(propertyDetails).values({
-      itemId,
-      groupId,
-      address,
-      addressKey: key,
-      city,
-      zip,
-      lat,
-      lng,
-      googlePlaceId,
-      price: input.price ?? null,
-      beds: input.beds ?? null,
-      baths: input.baths ?? null,
-      sqft: input.sqft ?? null,
-      lotSqft: input.lotSqft ?? null,
-      yearBuilt: input.yearBuilt ?? null,
-      hoaMonthly: input.hoaMonthly ?? null,
-      openHouse: input.openHouse ?? "",
-      stage: input.stage ?? "interested",
-    });
-    if (link) await db.insert(externalLinks).values({ itemId, ...link });
-  } catch (e) {
-    await db.delete(items).where(eq(items.id, itemId));
-    throw e;
-  }
-  notifyGroup(db, groupId, userId, { type: "property", who: await displayName(db, userId), name: address, itemId });
-  return { property: await getProperty(db, itemId, userId), created: true };
-}
-
-/** The group's houses, newest activity first, with tour summaries and a cover photo. */
-export async function listProperties(db: Db, groupId: string, userId: string) {
-  await requireMember(db, groupId, userId);
-  const rows = await db
-    .select({ item: items, detail: propertyDetails })
-    .from(items)
-    .innerJoin(propertyDetails, eq(propertyDetails.itemId, items.id))
-    .where(and(eq(items.groupId, groupId), eq(items.type, "property")))
-    .orderBy(desc(propertyDetails.updatedAt));
-  const ids = rows.map((r) => r.item.id);
-  const allTours = ids.length
-    ? await db.select({ itemId: tours.itemId, userId: tours.userId, overall: tours.overall, quick: tours.quick, visitedOn: tours.visitedOn }).from(tours).where(inArray(tours.itemId, ids))
-    : [];
-  const covers = await coverPhotos(db, ids);
-  return rows.map(({ item, detail }) => {
-    const ts = allTours.filter((t) => t.itemId === item.id);
-    const rated = ts.filter((t) => t.overall !== null);
-    const mine = ts.filter((t) => t.userId === userId).sort((a, b) => b.visitedOn.localeCompare(a.visitedOn))[0];
-    const cover = covers.get(item.id);
-    return {
-      id: item.id,
-      address: detail.address,
-      city: detail.city,
-      price: detail.price,
-      beds: detail.beds,
-      baths: detail.baths,
-      sqft: detail.sqft,
-      stage: detail.stage,
-      openHouse: detail.openHouse,
-      tours: ts.length,
-      lastVisited: ts.map((t) => t.visitedOn).sort().at(-1) ?? null,
-      avgOverall: rated.length ? Math.round((rated.reduce((a, t) => a + (t.overall ?? 0), 0) / rated.length) * 10) / 10 : null,
-      myOverall: mine?.overall ?? null,
-      myQuick: mine?.quick ?? null,
-      coverUrl: cover ? `/api/photos/${cover}?size=thumb` : null,
-      updatedAt: detail.updatedAt,
-    };
-  });
-}
-
 const tourDto = (t: typeof tours.$inferSelect, who: { name: string | null; email: string }, me: string) => ({
   id: t.id,
   userId: t.userId,
@@ -304,9 +174,8 @@ export async function updateProperty(db: Db, id: string, userId: string, edit: P
       .where(and(eq(propertyDetails.groupId, item.groupId), eq(propertyDetails.addressKey, key)));
     if (other && other.itemId !== id) throw duplicate(other.itemId);
     Object.assign(set, { address: edit.address, addressKey: key, city: cityOf(edit.address), zip: zipOf(edit.address) });
-    // A real-estate group's house is named by its address; a home place keeps its own name and address.
-    if (item.type === "property") await db.update(items).set({ name: edit.address, updatedAt: new Date() }).where(eq(items.id, id));
-    else await db.update(restaurantDetails).set({ address: edit.address }).where(eq(restaurantDetails.itemId, id));
+    // The place keeps its name; its address follows.
+    await db.update(restaurantDetails).set({ address: edit.address }).where(eq(restaurantDetails.itemId, id));
   }
   for (const k of ["price", "beds", "baths", "sqft", "lotSqft", "yearBuilt", "hoaMonthly", "openHouse", "stage", "rejectReason"] as const) {
     if (edit[k] !== undefined) (set as Record<string, unknown>)[k] = edit[k];
@@ -319,15 +188,6 @@ export async function updateProperty(db: Db, id: string, userId: string, edit: P
     await db.insert(externalLinks).values({ itemId: id, kind: parsed.source, url: parsed.url }).onConflictDoNothing();
   }
   return getProperty(db, id, userId);
-}
-
-/** Whoever saved it, or the group's owner. Tours and photos go with it. */
-export async function deleteProperty(db: Db, id: string, userId: string) {
-  const { item, role } = await memberProperty(db, id, userId);
-  if (item.createdBy !== userId && role !== "owner") throw forbidden("property.delete_forbidden");
-  await deletePhotoFilesOf(db, [id]);
-  await db.delete(items).where(eq(items.id, id));
-  return { ok: true };
 }
 
 export async function removeLink(db: Db, id: string, linkId: string, userId: string) {
@@ -374,13 +234,8 @@ async function myTour(db: Db, tourId: string, userId: string) {
 export async function tourOf(db: Db, tourId: string, userId: string) {
   const t = await myTour(db, tourId, userId);
   const [who] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, t.userId));
-  const [d] = await db
-    .select({ address: propertyDetails.address, type: items.type })
-    .from(propertyDetails)
-    .innerJoin(items, eq(items.id, propertyDetails.itemId))
-    .where(eq(propertyDetails.itemId, t.itemId));
-  // A home place opens on the place page (the route's), a real-estate group's house on its own page.
-  return { ...tourDto(t, who, userId), propertyId: t.itemId, address: d?.address ?? "", page: d?.type === "property" ? ("property" as const) : ("restaurant" as const) };
+  const [d] = await db.select({ address: propertyDetails.address }).from(propertyDetails).where(eq(propertyDetails.itemId, t.itemId));
+  return { ...tourDto(t, who, userId), propertyId: t.itemId, address: d?.address ?? "" };
 }
 
 /** Only my own tour. The first time it gets an overall score the group hears about it. */
@@ -392,12 +247,8 @@ export async function updateTour(db: Db, tourId: string, userId: string, input: 
   await db.update(tours).set({ ...v, updatedAt: now }).where(eq(tours.id, tourId));
   await db.update(propertyDetails).set({ updatedAt: now }).where(eq(propertyDetails.itemId, t.itemId));
   if (t.overall === null && typeof v.overall === "number") {
-    const [d] = await db
-      .select({ address: propertyDetails.address, type: items.type, name: items.name })
-      .from(propertyDetails)
-      .innerJoin(items, eq(items.id, propertyDetails.itemId))
-      .where(eq(propertyDetails.itemId, t.itemId));
-    notifyGroup(db, t.groupId, userId, { type: "tour", who: await displayName(db, userId), name: d?.type === "property" ? d.address : (d?.name ?? ""), score: v.overall, itemId: t.itemId, page: d?.type === "property" ? "property" : "restaurant" });
+    const [it] = await db.select({ name: items.name }).from(items).where(eq(items.id, t.itemId));
+    notifyGroup(db, t.groupId, userId, { type: "tour", who: await displayName(db, userId), name: it?.name ?? "", score: v.overall, itemId: t.itemId });
   }
   return tourOf(db, tourId, userId);
 }

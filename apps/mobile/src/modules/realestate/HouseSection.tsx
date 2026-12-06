@@ -24,7 +24,7 @@ export async function openVisit(houseId: string, known?: Tour[]) {
 
 /**
  * A house to see: listing facts and links, the visit button, where it stands, everyone's visits.
- * Shown on a "home" place (and so on its route stop) and on an older real-estate group's house page.
+ * Shown on a "home" place, and so on its route stop.
  */
 export function HouseSection({ id, onLoaded }: { id: string; onLoaded?: (p: Property) => void }) {
   const { t, i18n } = useTranslation();
@@ -153,7 +153,7 @@ function EditFacts({ p, onSave }: { p: Property; onSave: (e: Parameters<typeof r
   };
   return (
     <Card>
-      <Field label={t("realestate:new.address")} value={address} onChangeText={setAddress} />
+      <Field label={t("realestate:facts.address")} value={address} onChangeText={setAddress} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {field("price", 160)}
         {field("beds", 70)}
@@ -166,7 +166,7 @@ function EditFacts({ p, onSave }: { p: Property; onSave: (e: Parameters<typeof r
       <Field label={t("realestate:facts.openHouse")} value={openHouse} onChangeText={setOpenHouse} placeholder={t("realestate:facts.openHousePlaceholder")} />
       <Field label={t("realestate:facts.memo")} value={memo} onChangeText={setMemo} multiline />
       <Field label={t("realestate:detail.addLink")} value={url} onChangeText={setUrl} placeholder="https://www.redfin.com/…" />
-      {bad && <ErrorText>{t("realestate:new.badNumbers")}</ErrorText>}
+      {bad && <ErrorText>{t("realestate:facts.badNumbers")}</ErrorText>}
       <Button label={t("realestate:detail.save")} onPress={save} />
     </Card>
   );

@@ -200,14 +200,6 @@ function AppStack() {
             options={{ title: t("fitness:home.history") }}
           />
           <Stack.Screen
-            name="property/new"
-            options={{ title: t("realestate:new.title") }}
-          />
-          <Stack.Screen
-            name="property/[id]"
-            options={{ title: t("realestate:detail.title") }}
-          />
-          <Stack.Screen
             name="tour/[id]"
             options={{ title: t("realestate:tour.title") }}
           />

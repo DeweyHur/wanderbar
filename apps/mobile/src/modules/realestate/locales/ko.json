@@ -1,18 +1,4 @@
 {
-  "name": "부동산 탐방",
-  "home": {
-    "title": "집",
-    "add": "집 담기",
-    "empty": "아직 담은 집이 없어요. Zillow나 Redfin 링크를 붙여 넣거나 주소를 입력하세요.",
-    "all": "전체",
-    "toSee": "볼 집",
-    "seen": "다녀옴",
-    "out": "탈락",
-    "toursCount_one": "{{count}}번 다녀옴",
-    "toursCount_other": "{{count}}번 다녀옴",
-    "mine": "나 {{score}}/10",
-    "avg": "평균 {{score}}"
-  },
   "stage": {
     "interested": "관심",
     "to_tour": "보러 갈 것",
@@ -21,21 +7,6 @@
     "offered": "오퍼함",
     "contract": "계약",
     "rejected": "탈락"
-  },
-  "new": {
-    "title": "집 담기",
-    "link": "매물 링크",
-    "linkHint": "Zillow, Redfin, Realtor.com. 링크에서 주소만 읽어요.",
-    "linkFound": "주소: {{address}}",
-    "linkUnreadable": "링크에서 주소를 못 찾았어요. 아래에서 검색하거나 입력하세요.",
-    "search": "또는 주소 검색",
-    "address": "또는 주소 입력",
-    "facts": "정보 (선택)",
-    "stage": "지금 상태",
-    "seenToday": "지금 보는 중",
-    "save": "저장",
-    "existing": "이미 담은 집이라 그 집을 열었어요.",
-    "badNumbers": "숫자를 확인하세요"
   },
   "facts": {
     "price": "가격",
@@ -52,10 +23,11 @@
     "bedsBaths": "침실 {{beds}} · 욕실 {{baths}}",
     "sqftShort": "{{n}} sq ft",
     "built": "{{year}}년",
-    "hoa": "HOA {{n}}"
+    "hoa": "HOA {{n}}",
+    "address": "주소",
+    "badNumbers": "숫자를 확인하세요"
   },
   "detail": {
-    "title": "집",
     "edit": "정보 고치기",
     "done": "닫기",
     "save": "저장",
@@ -63,14 +35,11 @@
     "rejectReason": "탈락 이유",
     "links": "링크",
     "addLink": "매물 링크 추가",
-    "maps": "구글 지도",
     "photos": "사진",
     "tours": "탐방 기록",
     "noTours": "아직 탐방 기록이 없어요.",
     "startTour": "탐방 기록하기",
     "continueTour": "오늘 탐방 이어서",
-    "delete": "집 삭제",
-    "confirmDelete": "이 집과 탐방 기록, 사진을 모두 지울까요?",
     "copied": "복사했어요"
   },
   "tour": {

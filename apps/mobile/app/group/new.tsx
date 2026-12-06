@@ -10,7 +10,7 @@ import { isLanguage, type Language } from "@/core/i18n";
 import { useSession } from "@/core/session";
 import { FormScroll } from "@/components/FormScroll";
 
-const KIND_LABEL: Record<GroupModuleId, string> = { boardgame: "group.kindBoardgame", food: "group.kindFood", fitness: "group.kindFitness", realestate: "group.kindRealestate" };
+const KIND_LABEL: Record<GroupModuleId, string> = { boardgame: "group.kindBoardgame", food: "group.kindFood", fitness: "group.kindFitness" };
 
 /** Another group: food & day routes, or a board game night (often in English for an international group). */
 export default function NewGroup() {

@@ -13,7 +13,7 @@ import { todayIn } from "./plans";
  * the camera time it read first comes along as takenAt and records the visit / "made it" for that day.
  */
 
-const PHOTO_ITEMS = ["restaurant", "menu", "dish", "property"] as const;
+const PHOTO_ITEMS = ["restaurant", "menu", "dish"] as const;
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 export const MAX_THUMB_BYTES = 256 * 1024;
@@ -94,8 +94,8 @@ export async function addPhoto(db: Db, itemId: string, userId: string, f: NewPho
     .values({ id, groupId: item.groupId, itemId, uploadedBy: userId, blobPath, contentType: f.contentType, thumbPath, thumbType, width: f.width ?? null, height: f.height ?? null, takenAt, room, tourId })
     .returning();
   // A house photo taken on a visit doesn't log a place visit (the tour is the record).
-  if (takenAt && item.type !== "property" && !tourId) await recordFromPhoto(db, item, userId, takenAt);
-  if (!recent) notifyGroup(db, item.groupId, userId, { type: "photo", who: await displayName(db, userId), name: item.name, itemId: item.id, kind: item.type as "restaurant" | "menu" | "dish" | "property" });
+  if (takenAt && !tourId) await recordFromPhoto(db, item, userId, takenAt);
+  if (!recent) notifyGroup(db, item.groupId, userId, { type: "photo", who: await displayName(db, userId), name: item.name, itemId: item.id, kind: item.type as "restaurant" | "menu" | "dish" });
   const [who] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId));
   return dto(row, who);
 }

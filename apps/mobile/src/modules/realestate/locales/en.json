@@ -1,18 +1,4 @@
 {
-  "name": "Open houses",
-  "home": {
-    "title": "Houses",
-    "add": "Add a house",
-    "empty": "No houses yet. Paste a Zillow or Redfin link, or type the address.",
-    "all": "All",
-    "toSee": "To see",
-    "seen": "Seen",
-    "out": "Out",
-    "toursCount_one": "{{count}} visit",
-    "toursCount_other": "{{count}} visits",
-    "mine": "Me {{score}}/10",
-    "avg": "Avg {{score}}"
-  },
   "stage": {
     "interested": "Interested",
     "to_tour": "To see",
@@ -21,21 +7,6 @@
     "offered": "Offered",
     "contract": "Under contract",
     "rejected": "Out"
-  },
-  "new": {
-    "title": "Add a house",
-    "link": "Listing link",
-    "linkHint": "Zillow, Redfin or Realtor.com. Only the address is read from the link.",
-    "linkFound": "Address: {{address}}",
-    "linkUnreadable": "No address in that link. Search or type it below.",
-    "search": "Or search the address",
-    "address": "Or type the address",
-    "facts": "Details (optional)",
-    "stage": "Where is it now?",
-    "seenToday": "Seeing it now",
-    "save": "Save",
-    "existing": "Already saved. Opened it.",
-    "badNumbers": "Check the numbers"
   },
   "facts": {
     "price": "Price",
@@ -52,10 +23,11 @@
     "bedsBaths": "{{beds}} bd · {{baths}} ba",
     "sqftShort": "{{n}} sq ft",
     "built": "Built {{year}}",
-    "hoa": "HOA {{n}}"
+    "hoa": "HOA {{n}}",
+    "address": "Address",
+    "badNumbers": "Check the numbers"
   },
   "detail": {
-    "title": "House",
     "edit": "Edit details",
     "done": "Done",
     "save": "Save",
@@ -63,14 +35,11 @@
     "rejectReason": "Why it's out",
     "links": "Links",
     "addLink": "Add a listing link",
-    "maps": "Google Maps",
     "photos": "Photos",
     "tours": "Visits",
     "noTours": "No visits recorded yet.",
     "startTour": "Record a visit",
     "continueTour": "Continue today's visit",
-    "delete": "Delete house",
-    "confirmDelete": "Delete this house with its visits and photos?",
     "copied": "Copied"
   },
   "tour": {

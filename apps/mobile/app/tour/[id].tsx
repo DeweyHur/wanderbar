@@ -126,7 +126,7 @@ export default function TourScreen() {
             : undefined,
         }}
       />
-      <Pressable onPress={() => router.navigate({ pathname: "/property/[id]", params: { id: tour.propertyId } })}>
+      <Pressable onPress={() => router.navigate({ pathname: "/restaurant/[id]", params: { id: tour.propertyId } })}>
         <Text style={{ color: c.text, fontSize: 18, fontWeight: "700" }}>{tour.address}</Text>
       </Pressable>
       {!mine && <Body muted>{t("realestate:tour.notYours", { name: tour.name })}</Body>}

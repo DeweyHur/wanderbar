@@ -113,10 +113,11 @@ export function coordsFromMapsUrl(url: string): { lat: number; lng: number } | n
 }
 
 /** What a saved place is: each kind has its own page (menus for food, events for venues…). */
-export const PLACE_TYPES = ["food", "sight", "venue", "stay", "other"] as const;
+/** "home": a house for sale we go see (open house), with its listing facts and our visit records. */
+export const PLACE_TYPES = ["food", "sight", "venue", "stay", "home", "other"] as const;
 export type PlaceType = (typeof PLACE_TYPES)[number];
 export const isPlaceType = (s: unknown): s is PlaceType => typeof s === "string" && (PLACE_TYPES as readonly string[]).includes(s);
-export const PLACE_TYPE_ICON: Record<PlaceType, string> = { food: "🍜", sight: "🏞️", venue: "🎟️", stay: "🏨", other: "📍" };
+export const PLACE_TYPE_ICON: Record<PlaceType, string> = { food: "🍜", sight: "🏞️", venue: "🎟️", stay: "🏨", home: "🏡", other: "📍" };
 
 const SIGHT =
   /tourist_attraction|park|hiking|trail|national|state_park|museum|art_gallery|monument|historical|landmark|scenic|observation|viewpoint|beach|garden|zoo|aquarium|botanical|church|temple|shrine|mosque|synagogue|place_of_worship|castle|bridge|lake|river|mountain|natural_feature|campground|plaza|cultural|sculpture|vineyard|farm|wildlife|planetarium|marina/i;

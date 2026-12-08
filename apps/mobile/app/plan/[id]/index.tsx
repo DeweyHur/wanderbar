@@ -1,4 +1,4 @@
-import { formatDistance, hoursStatusFromText, Links, parseSharedText } from "@wanderbar/route";
+import { formatDistance, hoursStatusFromText, Links, parseSharedPlace } from "@wanderbar/route";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ import { FixedLine } from "@/modules/food/route/FixedTime";
 import { MealPlanner } from "@/modules/food/shopping/MealPlanner";
 import { FormScroll } from "@/components/FormScroll";
 import { carless, TRANSPORT_ICON } from "@/modules/food/trips/api";
+import { openVisit } from "@/modules/realestate/HouseSection";
 
 /**
  * One day route, in one of three views:
@@ -272,7 +273,11 @@ function LivePlan({ plan, setPlan, future }: ViewProps & { future: boolean }) {
     if (!text) return;
     setAdding(true);
     const stops = /https?:\/\//.test(text)
-      ? [(({ name, address, mapsUrl }) => ({ name: name || address || "📍", address, mapsUrl: mapsUrl ?? "" }))(parseSharedText(text))]
+      ? [
+          (({ name, address, mapsUrl, yelpUrl, listingUrl }) => ({ name: name || address || "📍", address, mapsUrl, yelpUrl, ...(listingUrl ? { listingUrl } : {}) }))(
+            parseSharedPlace(text),
+          ),
+        ]
       : text.split(/[,，、\n]/).map((n) => ({ name: n.trim() })).filter((s) => s.name);
     await run(() => routeApi.addStops(plan.id, stops));
     setQuick("");
@@ -352,7 +357,23 @@ function LivePlan({ plan, setPlan, future }: ViewProps & { future: boolean }) {
         </>
       )}
 
-      {justAte?.itemId && (
+      {justAte?.itemId && justAte.placeKind === "home" && (
+        <Card testID="visit-prompt">
+          <Body>{t("food:house.prompt", { name: justAte.name })}</Body>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Chip
+              label={t("food:house.recordNow")}
+              onPress={() => {
+                const id = justAte.itemId!;
+                setJustAte(null);
+                openVisit(id).catch(onError);
+              }}
+            />
+            <Chip label={t("food:rating.later")} onPress={() => setJustAte(null)} />
+          </View>
+        </Card>
+      )}
+      {justAte?.itemId && justAte.placeKind !== "home" && (
         <Card testID="rate-prompt">
           <Body>{t("food:rating.prompt", { name: justAte.name })}</Body>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

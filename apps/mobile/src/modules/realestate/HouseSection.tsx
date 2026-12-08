@@ -1,46 +1,50 @@
 import { CHECK_KEYS, pricePerSqft, SCORE_KEYS, scoreAverage } from "@wanderbar/route";
-import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";
-import { FormScroll } from "@/components/FormScroll";
 import { Body, Button, Card, Chip, ErrorText, Field, Loading, Text, useColors } from "@/components/ui";
 import { errorText } from "@/core/errors";
-import { confirm } from "@/core/platform/confirm";
-import { PhotoStrip } from "@/core/photos/PhotoStrip";
-import { reApi, type Property, type Tour } from "@/modules/realestate/api";
-import { factsLine, money, numText, parseNum, SectionTitle, StageBadge, StagePicker } from "@/modules/realestate/parts";
+import { reApi, type Property, type Tour } from "./api";
+import { factsLine, money, numText, parseNum, SectionTitle, StageBadge, StagePicker } from "./parts";
 
 /** Today on this device, YYYY-MM-DD. */
 const localToday = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 const LINK_LABEL = { zillow: "Zillow", redfin: "Redfin", realtor: "Realtor.com" } as const;
 
-/** A house: its facts and links, where it stands, everyone's visits, photos. */
-export default function PropertyScreen() {
-  const { id, existing } = useLocalSearchParams<{ id: string; existing?: string }>();
+/** Opens my visit to this house today (starting one if there's none yet). */
+export async function openVisit(houseId: string, known?: Tour[]) {
+  const tours = known ?? (await reApi.get(houseId)).tours;
+  const today = localToday();
+  const mine = tours.find((x) => x.mine && x.visitedOn === today);
+  const id = mine?.id ?? (await reApi.startTour(houseId)).id;
+  router.push({ pathname: "/tour/[id]", params: { id } });
+}
+
+/**
+ * A house to see: listing facts and links, the visit button, where it stands, everyone's visits.
+ * Shown on a "home" place, and so on its route stop.
+ */
+export function HouseSection({ id, onLoaded }: { id: string; onLoaded?: (p: Property) => void }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [p, setP] = useState<Property | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [photoKey, setPhotoKey] = useState(0);
 
-  const load = useCallback(() => {
-    reApi.get(id).then(
-      (x) => {
-        setP(x);
-        setError("");
-      },
-      (e) => setError(errorText(t, e)),
-    );
-  }, [id, t]);
   useFocusEffect(
     useCallback(() => {
-      load();
-      setPhotoKey((k) => k + 1);
-    }, [load]),
+      reApi.get(id).then(
+        (x) => {
+          setP(x);
+          setError("");
+          onLoaded?.(x);
+        },
+        (e) => setError(errorText(t, e)),
+      );
+    }, [id, t]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   if (!p) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
@@ -55,27 +59,15 @@ export default function PropertyScreen() {
       return false;
     }
   };
-  const today = localToday();
-  const mineToday = p.tours.find((x) => x.mine && x.visitedOn === today);
+  const mineToday = p.tours.find((x) => x.mine && x.visitedOn === localToday());
   const visit = async () => {
-    if (mineToday) return router.push({ pathname: "/tour/[id]", params: { id: mineToday.id } });
     setBusy(true);
     try {
-      const tour = await reApi.startTour(id);
-      router.push({ pathname: "/tour/[id]", params: { id: tour.id } });
+      await openVisit(id, p.tours);
     } catch (e) {
       setError(errorText(t, e));
     } finally {
       setBusy(false);
-    }
-  };
-  const remove = async () => {
-    if (!(await confirm(t("realestate:detail.confirmDelete"), t("common.delete"), t("common.cancel")))) return;
-    try {
-      await reApi.remove(id);
-      router.back();
-    } catch (e) {
-      setError(errorText(t, e));
     }
   };
   const ppsf = pricePerSqft(p.price, p.sqft);
@@ -87,23 +79,16 @@ export default function PropertyScreen() {
   ].filter(Boolean);
 
   return (
-    <FormScroll testID="property" style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, gap: 12, maxWidth: 820, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: t("realestate:detail.title") }} />
-      {existing ? <Body muted>{t("realestate:new.existing")}</Body> : null}
-      <Text testID="property-address" style={{ color: c.text, fontSize: 22, fontWeight: "700" }}>
-        {p.address}
-      </Text>
+    <View testID="house" style={{ gap: 12 }}>
       <StageBadge stage={p.stage} />
       {factsLine(t, i18n.language, p) ? <Text style={{ color: c.text, fontSize: 16 }}>{factsLine(t, i18n.language, p)}</Text> : null}
       {extra.length > 0 && <Body muted>{extra.join(" · ")}</Body>}
       {p.openHouse ? <Body>🕐 {t("realestate:facts.openHouse")}: {p.openHouse}</Body> : null}
-      {p.memo ? <Body>{p.memo}</Body> : null}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {p.links.map((l) => (
           <Chip key={l.id} label={LINK_LABEL[l.kind] ?? l.kind} onPress={() => Linking.openURL(l.url)} />
         ))}
-        <Chip label={t("realestate:detail.maps")} onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`)} />
         <Chip label={t("realestate:detail.edit")} selected={editing} onPress={() => setEditing(!editing)} />
       </View>
       {editing && <EditFacts p={p} onSave={async (e) => (await update(e)) && setEditing(false)} />}
@@ -119,17 +104,8 @@ export default function PropertyScreen() {
       {p.tours.map((x) => (
         <TourCard key={x.id} tour={x} />
       ))}
-
-      <SectionTitle>{t("realestate:detail.photos")}</SectionTitle>
-      <PhotoStrip key={photoKey} itemId={p.id} />
-
-      {p.canDelete && (
-        <View style={{ flexDirection: "row", marginTop: 12 }}>
-          <Chip label={t("realestate:detail.delete")} onPress={remove} />
-        </View>
-      )}
       <ErrorText>{error}</ErrorText>
-    </FormScroll>
+    </View>
   );
 }
 
@@ -177,7 +153,7 @@ function EditFacts({ p, onSave }: { p: Property; onSave: (e: Parameters<typeof r
   };
   return (
     <Card>
-      <Field label={t("realestate:new.address")} value={address} onChangeText={setAddress} />
+      <Field label={t("realestate:facts.address")} value={address} onChangeText={setAddress} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {field("price", 160)}
         {field("beds", 70)}
@@ -190,7 +166,7 @@ function EditFacts({ p, onSave }: { p: Property; onSave: (e: Parameters<typeof r
       <Field label={t("realestate:facts.openHouse")} value={openHouse} onChangeText={setOpenHouse} placeholder={t("realestate:facts.openHousePlaceholder")} />
       <Field label={t("realestate:facts.memo")} value={memo} onChangeText={setMemo} multiline />
       <Field label={t("realestate:detail.addLink")} value={url} onChangeText={setUrl} placeholder="https://www.redfin.com/…" />
-      {bad && <ErrorText>{t("realestate:new.badNumbers")}</ErrorText>}
+      {bad && <ErrorText>{t("realestate:facts.badNumbers")}</ErrorText>}
       <Button label={t("realestate:detail.save")} onPress={save} />
     </Card>
   );

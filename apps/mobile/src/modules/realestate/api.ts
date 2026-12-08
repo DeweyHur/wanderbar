@@ -1,25 +1,6 @@
 import type { CheckKey, Quick, Room, ScoreKey, Stage } from "@wanderbar/route";
 import { api } from "@/core/api";
 
-export type PropertySummary = {
-  id: string;
-  address: string;
-  city: string;
-  price: number | null;
-  beds: number | null;
-  baths: number | null;
-  sqft: number | null;
-  stage: Stage;
-  openHouse: string;
-  tours: number;
-  lastVisited: string | null;
-  avgOverall: number | null;
-  myOverall: number | null;
-  myQuick: Quick | null;
-  coverUrl: string | null;
-  updatedAt: string;
-};
-
 export type Tour = {
   id: string;
   userId: string;
@@ -37,6 +18,7 @@ export type Tour = {
   heard: string;
   updatedAt: string;
 };
+/** propertyId: the "home" place the visit is for. */
 export type TourDetail = Tour & { propertyId: string; address: string };
 
 export type Facts = {
@@ -68,15 +50,6 @@ export type Property = Facts & {
   tours: Tour[];
 };
 
-export type NewProperty = Partial<Facts> & {
-  url?: string;
-  googlePlaceId?: string;
-  sessionToken?: string;
-  address?: string;
-  stage?: Stage;
-  openHouse?: string;
-  memo?: string;
-};
 export type PropertyEdit = Partial<Facts> & { address?: string; stage?: Stage; rejectReason?: string; url?: string; openHouse?: string; memo?: string };
 export type TourEdit = Partial<{
   visitedOn: string;
@@ -92,11 +65,8 @@ export type TourEdit = Partial<{
 }>;
 
 export const reApi = {
-  list: (groupId: string) => api<{ properties: PropertySummary[] }>(`/api/groups/${groupId}/properties`).then((r) => r.properties),
-  create: (groupId: string, p: NewProperty) => api<{ property: Property; created: boolean }>(`/api/groups/${groupId}/properties`, { body: p }),
   get: (id: string) => api<Property>(`/api/properties/${id}`),
   update: (id: string, e: PropertyEdit) => api<Property>(`/api/properties/${id}`, { method: "PATCH", body: e }),
-  remove: (id: string) => api(`/api/properties/${id}`, { method: "DELETE" }),
   removeLink: (id: string, linkId: string) => api<Property>(`/api/properties/${id}/links/${linkId}`, { method: "DELETE" }),
   startTour: (id: string, t: TourEdit = {}) => api<TourDetail>(`/api/properties/${id}/tours`, { body: t }),
   tour: (id: string) => api<TourDetail>(`/api/tours/${id}`),

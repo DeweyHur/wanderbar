@@ -68,3 +68,20 @@ describe("helpers", () => {
     expect(scoreAverage({})).toBeNull();
   });
 });
+
+describe("parseSharedPlace with a listing link", () => {
+  it("a shared Zillow / Redfin listing becomes the house: street as name, full address, the link", async () => {
+    const { parseSharedPlace } = await import("../src");
+    expect(parseSharedPlace("Check out this home I found on Zillow. https://www.zillow.com/homedetails/15520-Larch-Ave-Lawndale-CA-90260/2088_zpid/?utm=1")).toEqual({
+      name: "15520 Larch Ave",
+      address: "15520 Larch Ave, Lawndale, CA 90260",
+      mapsUrl: "",
+      yelpUrl: "",
+      source: "listing",
+      listingUrl: "https://www.zillow.com/homedetails/15520-Larch-Ave-Lawndale-CA-90260/2088_zpid/",
+    });
+    expect(parseSharedPlace("https://www.redfin.com/CA/Hawthorne/13915-Cerise-Ave-90250/home/7000000").source).toBe("listing");
+    // Zillow pages that aren't one house stay ordinary links.
+    expect(parseSharedPlace("https://www.zillow.com/torrance-ca/").source).toBe("other");
+  });
+});

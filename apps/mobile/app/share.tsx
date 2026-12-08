@@ -98,7 +98,7 @@ export default function ShareScreen() {
           await routeApi.create(groupId, { date: date ?? today() })
         ).id;
       const exact = found && place.address === found.address ? { lat: found.lat, lng: found.lng, googlePlaceId: found.googlePlaceId, hoursRaw: found.hoursRaw } : {};
-      await routeApi.addStops(id, [{ name: place.name.trim(), address: place.address, mapsUrl: place.mapsUrl, yelpUrl: place.yelpUrl, ...exact }]);
+      await routeApi.addStops(id, [{ name: place.name.trim(), address: place.address, mapsUrl: place.mapsUrl, yelpUrl: place.yelpUrl, ...(place.listingUrl ? { listingUrl: place.listingUrl } : {}), ...exact }]);
       incoming.clear();
       router.replace({ pathname: "/plan/[id]", params: { id } });
     } catch (e) {
@@ -117,6 +117,7 @@ export default function ShareScreen() {
         address: place.address,
         mapsUrl: place.mapsUrl,
         yelpUrl: place.yelpUrl,
+        ...(place.listingUrl ? { listingUrl: place.listingUrl } : {}),
         // Already found from the link: saved as that exact place, no second search.
         ...(found && place.address === found.address ? { googlePlaceId: found.googlePlaceId } : {}),
         ...(visitedOn ? { visitedOn } : {}),
@@ -146,7 +147,7 @@ export default function ShareScreen() {
             placeholder={looking ? t("food:share.findingAddress") : undefined}
           />
           <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
-            {place.yelpUrl || place.mapsUrl}
+            {place.listingUrl || place.yelpUrl || place.mapsUrl}
           </Text>
         </Card>
       )}

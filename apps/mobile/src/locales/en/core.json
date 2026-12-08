@@ -62,8 +62,7 @@
       "hand": "Handwriting"
     },
     "fontSample": "Game night 게임 나이트 123",
-    "ownerOnly": "Only the group owner can change these.",
-    "kindRealestate": "Open houses"
+    "ownerOnly": "Only the group owner can change these."
   },
   "invite": {
     "title": "Group invite",

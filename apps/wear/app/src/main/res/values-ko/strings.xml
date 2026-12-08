@@ -21,4 +21,6 @@
     <string name="rest_over_title">휴식 끝</string>
     <string name="allow_exact">휴식 알림 제시간에</string>
     <string name="allow_exact_hint">휴식이 끝나는 순간 시계가 울리도록 \"알람 및 리마인더\"를 허용해 주세요.</string>
+    <string name="allow_notes">알림 허용</string>
+    <string name="allow_notes_hint">운동 상태를 시계에 띄우고 휴식이 끝나면 진동하려면 알림을 허용해 주세요.</string>
 </resources>

@@ -17,7 +17,8 @@ export type WatchState = {
   target: string | null;
 };
 export type WatchToPhone =
-  | { type: "watch_status"; workoutId: string; status: "recording" | "other_app" | "no_permission" | "failed" }
+  /** `alerts`: whether the watch can show notifications (false = notifications are off for the watch app). */
+  | { type: "watch_status"; workoutId: string; status: "recording" | "other_app" | "no_permission" | "failed"; alerts?: boolean }
   /** The heart rate right now (every few seconds while the watch app's workout service runs). */
   | { type: "hr"; workoutId: string; bpm: number; at: number }
   | WatchSummary;
@@ -63,7 +64,7 @@ export function parseWatchMessage(raw: unknown): WatchToPhone | null {
   const workoutId = typeof m.workoutId === "string" && /^[\w-]{1,64}$/.test(m.workoutId) ? m.workoutId : null;
   if (!workoutId) return null;
   if (m.type === "watch_status" && (m.status === "recording" || m.status === "other_app" || m.status === "no_permission" || m.status === "failed")) {
-    return { type: "watch_status", workoutId, status: m.status };
+    return typeof m.alerts === "boolean" ? { type: "watch_status", workoutId, status: m.status, alerts: m.alerts } : { type: "watch_status", workoutId, status: m.status };
   }
   if (m.type === "hr") {
     const bpm = num(m.bpm, 25, 250);

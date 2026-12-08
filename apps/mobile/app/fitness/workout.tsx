@@ -39,7 +39,7 @@ import { healthState, readWorkoutBody, saveSession } from "@/modules/fitness/hea
 import { buzz, cancelRest, prepareRestAlarm, scheduleRest } from "@/modules/fitness/restAlarm";
 import { workoutStore } from "@/modules/fitness/store";
 import { watchSend } from "@/modules/fitness/watch";
-import { liveHeart, startWatchSync, subscribeWatch, watchBody, watchStatus } from "@/modules/fitness/watchSync";
+import { liveHeart, startWatchSync, subscribeWatch, watchAlerts, watchBody, watchStatus } from "@/modules/fitness/watchSync";
 
 /**
  * Today's workout: pick any exercise (the machine may be taken) → "Set 2 of 4" with one big button →
@@ -112,9 +112,9 @@ export default function WorkoutScreen() {
       workoutStore.save(groupId, { workout: next, synced: false });
       const restChanged = next.phase?.kind === "rest" ? !(before?.phase?.kind === "rest" && before.phase.endsAt === next.phase.endsAt) : before?.phase?.kind === "rest";
       if (restChanged) {
-        // When the watch is recording, it buzzes at the end of the rest itself (a phone notification would
-        // reach the wrist too, a second buzz).
-        if (next.phase?.kind === "rest" && watchStatus(next.id) !== "recording") {
+        // When the watch is recording (and allowed to notify), it buzzes at the end of the rest itself (a phone
+        // notification would reach the wrist too, a second buzz).
+        if (next.phase?.kind === "rest" && !watchAlerts(next.id)) {
           const cur = currentSet(next)!;
           scheduleRest(new Date(next.phase.endsAt), {
             title: t("fitness:workout.restOverTitle"),

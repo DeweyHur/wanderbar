@@ -78,6 +78,19 @@ private fun Screen() {
     var heartOk by remember { mutableStateOf(Exercise.granted(ctx, Exercise.heartPermission())) }
     var backgroundOk by remember { mutableStateOf(Exercise.granted(ctx, Exercise.backgroundPermission())) }
     var exactOk by remember { mutableStateOf(RestAlarm.exactAllowed(ctx)) }
+    var notesOk by remember { mutableStateOf(Notes.allowed(ctx)) }
+    val askNotes = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        notesOk = Notes.allowed(ctx)
+        // Refused before: Android won't ask again, so open the app's notification settings.
+        if (!ok && !notesOk) {
+            runCatching {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+    }
     val askForeground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         heartOk = Exercise.granted(ctx, Exercise.heartPermission())
     }
@@ -100,7 +113,30 @@ private fun Screen() {
         val c = current
         // Re-read the clock on every tick so the countdowns move.
         val nowMs = remember(now) { System.currentTimeMillis() }
-        LaunchedEffect(now / 4) { exactOk = RestAlarm.exactAllowed(ctx) }
+        LaunchedEffect(now / 4) {
+            exactOk = RestAlarm.exactAllowed(ctx)
+            notesOk = Notes.allowed(ctx)
+        }
+        // Without notifications the watch can't show the workout or buzz when a rest ends: ask first, always.
+        if (heartOk && !notesOk) {
+            Text(stringResource(R.string.allow_notes_hint), textAlign = TextAlign.Center, fontSize = 12.sp)
+            Button(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33 && !Exercise.granted(ctx, Manifest.permission.POST_NOTIFICATIONS)) {
+                        askNotes.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        runCatching {
+                            ctx.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
+                colors = ButtonDefaults.buttonColors(backgroundColor = Pink),
+            ) { Text(stringResource(R.string.allow_notes), fontSize = 12.sp) }
+        }
         when {
             !heartOk -> {
                 Text(stringResource(R.string.idle), textAlign = TextAlign.Center, fontSize = 14.sp)

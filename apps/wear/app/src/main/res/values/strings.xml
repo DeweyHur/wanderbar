@@ -22,4 +22,6 @@
     <string name="rest_over_title">Rest\'s over</string>
     <string name="allow_exact">Allow on-time rest alarms</string>
     <string name="allow_exact_hint">So the watch buzzes right when a rest ends, allow \"Alarms &amp; reminders\".</string>
+    <string name="allow_notes">Allow notifications</string>
+    <string name="allow_notes_hint">So the workout shows on the watch and it buzzes when a rest ends, allow notifications.</string>
 </resources>

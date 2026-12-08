@@ -10,6 +10,8 @@ import { onWatchMessage, watchSend, watchSupported } from "./watch";
 type WatchStatus = "recording" | "other_app" | "no_permission" | "failed";
 const bodies = new Map<string, WatchSummary>();
 const statuses = new Map<string, WatchStatus>();
+/** Workouts whose watch said its notifications are off (it can't buzz at the end of a rest). */
+const mute = new Set<string>();
 const live = new Map<string, { bpm: number; at: number }>();
 const subscribers = new Set<() => void>();
 let listening = false;
@@ -27,6 +29,8 @@ export function startWatchSync() {
     }
     if (m.type === "watch_status") {
       statuses.set(m.workoutId, m.status);
+      if (m.alerts === false) mute.add(m.workoutId);
+      else mute.delete(m.workoutId);
       return notify();
     }
     bodies.set(m.workoutId, m);
@@ -41,6 +45,8 @@ export const askWatch = () => (watchSupported ? watchSend({ type: "sync" }) : Pr
 
 export const watchBody = (workoutId: string) => bodies.get(workoutId) ?? null;
 export const watchStatus = (workoutId: string) => statuses.get(workoutId) ?? null;
+/** The watch is recording and will buzz at the end of a rest itself (then the phone stays quiet). */
+export const watchAlerts = (workoutId: string) => statuses.get(workoutId) === "recording" && !mute.has(workoutId);
 /** The watch's heart rate right now, or null when it hasn't sent one lately. */
 export const liveHeart = (workoutId: string, now = Date.now()) => liveBpm(live.get(workoutId), now);
 

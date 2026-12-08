@@ -6,10 +6,14 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 
@@ -70,6 +74,7 @@ object Notes {
             ctx.getSystemService(NotificationManager::class.java).notify(
                 INFO_ID,
                 builder(ctx, ctx.getString(R.string.rest_over_title), body)
+                    .setCategory(NotificationCompat.CATEGORY_ALARM)
                     .setAutoCancel(true)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setVibrate(PATTERN)
@@ -131,9 +136,25 @@ object Notes {
 
     fun clearStatus(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(ONGOING_ID)
 
+    /** Whether the watch app may show notifications at all (off = nothing on the wrist, the phone notifies). */
+    fun allowed(ctx: Context): Boolean {
+        val nm = NotificationManagerCompat.from(ctx)
+        if (!nm.areNotificationsEnabled()) return false
+        channel(ctx)
+        return nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /**
+     * Android ignores vibrations from an app in the background unless they're alarm / notification ones, so the
+     * buzz says it's an alarm (it is: the rest is over).
+     */
     @Suppress("DEPRECATION")
     fun buzz(ctx: Context) {
         val v = ctx.getSystemService(Vibrator::class.java) ?: return
-        v.vibrate(VibrationEffect.createWaveform(PATTERN, -1))
+        val effect = VibrationEffect.createWaveform(PATTERN, -1)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+            else v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+        }
     }
 }

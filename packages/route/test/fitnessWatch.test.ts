@@ -46,6 +46,8 @@ describe("watch → phone", () => {
   it("missing heart rate is fine; junk is ignored", () => {
     expect(parseWatchMessage({ type: "summary", workoutId: "w-1", startedAt: start, endedAt: end, avg: null, max: null, kcal: null, samples: [] })).toMatchObject({ avg: null, kcal: null, samples: [] });
     expect(parseWatchMessage({ type: "watch_status", workoutId: "w-1", status: "other_app" })).toEqual({ type: "watch_status", workoutId: "w-1", status: "other_app" });
+    expect(parseWatchMessage({ type: "watch_status", workoutId: "w-1", status: "recording", alerts: false })).toEqual({ type: "watch_status", workoutId: "w-1", status: "recording", alerts: false });
+    expect(parseWatchMessage({ type: "watch_status", workoutId: "w-1", status: "recording", alerts: "no" })).toEqual({ type: "watch_status", workoutId: "w-1", status: "recording" });
     expect(parseWatchMessage({ type: "summary", workoutId: "w-1", startedAt: end, endedAt: start })).toBeNull();
     expect(parseWatchMessage({ type: "summary", workoutId: "../x", startedAt: start, endedAt: end })).toBeNull();
     expect(parseWatchMessage({ type: "nope", workoutId: "w-1" })).toBeNull();

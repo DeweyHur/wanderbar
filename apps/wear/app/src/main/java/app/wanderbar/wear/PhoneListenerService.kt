@@ -59,7 +59,10 @@ class PhoneListenerService : WearableListenerService() {
                 }
                 Exercise.Start.FAILED -> "failed"
             }
-            PhoneLink.send(ctx, JSONObject().put("type", "watch_status").put("workoutId", c.workoutId).put("status", status))
+            PhoneLink.send(
+                ctx,
+                JSONObject().put("type", "watch_status").put("workoutId", c.workoutId).put("status", status).put("alerts", Notes.allowed(ctx)),
+            )
         }
 
         private fun state(ctx: Context, msg: JSONObject) {

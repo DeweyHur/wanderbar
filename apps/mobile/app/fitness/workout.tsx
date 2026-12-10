@@ -323,6 +323,15 @@ export default function WorkoutScreen() {
             {t("fitness:workout.setOf", { n: cur.set, total: cur.total })}
           </Text>
           <Text style={{ color: c.text, fontSize: 20, textAlign: "center" }}>{targetText(t, { ...e, weight: plannedWeight(w, e) })}</Text>
+          {/* Up here, not at the bottom edge where a palm or the gesture bar sets it off by mistake. */}
+          {phase.kind !== "timed" ? (
+            <BigButton
+              testID="set-done"
+              height={160}
+              label={e.target === "time" ? t("fitness:workout.startTimed", { sec: e.seconds ?? 0 }) : isLast || e.restSec <= 0 ? t("fitness:workout.doneLast") : t("fitness:workout.doneSet")}
+              onPress={() => commit(e.target === "time" ? startTimed(w, new Date()) : completeSet(w, new Date()))}
+            />
+          ) : null}
           {/* No rest between sets: the set just done can still be fixed here. */}
           {phase.kind === "work" && lastOfThis ? (
             <JustDid set={lastOfThis} label={t("fitness:workout.justDid", { n: lastOfThis.set })} step={weightStep} onEdit={(patch) => commit(editLastSet(w, e.id, patch))} />
@@ -338,17 +347,7 @@ export default function WorkoutScreen() {
               <View style={{ flex: 1 }} />
               <BigButton label={t("fitness:workout.endEarly")} height={200} onPress={() => commit(completeSet(w, new Date()))} />
             </>
-          ) : (
-            <>
-              <View style={{ flex: 1 }} />
-              <BigButton
-                testID="set-done"
-                height={220}
-                label={e.target === "time" ? t("fitness:workout.startTimed", { sec: e.seconds ?? 0 }) : isLast || e.restSec <= 0 ? t("fitness:workout.doneLast") : t("fitness:workout.doneSet")}
-                onPress={() => commit(e.target === "time" ? startTimed(w, new Date()) : completeSet(w, new Date()))}
-              />
-            </>
-          )}
+          ) : null}
         </>
       )}
       {offline}

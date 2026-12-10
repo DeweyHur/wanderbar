@@ -13,7 +13,6 @@ import {
   restClock,
   secondsLeft,
   setsDone,
-  skipRest,
   startTimed,
   tick,
   workoutSummary,
@@ -39,7 +38,7 @@ import { healthState, readWorkoutBody, saveSession } from "@/modules/fitness/hea
 import { buzz, cancelRest, prepareRestAlarm, scheduleRest } from "@/modules/fitness/restAlarm";
 import { workoutStore } from "@/modules/fitness/store";
 import { watchSend } from "@/modules/fitness/watch";
-import { liveHeart, startWatchSync, subscribeWatch, watchAlerts, watchBody, watchStatus } from "@/modules/fitness/watchSync";
+import { liveHeart, startWatchSync, subscribeWatch, watchBody, watchStatus } from "@/modules/fitness/watchSync";
 
 /**
  * Today's workout: pick any exercise (the machine may be taken) → "Set 2 of 4" with one big button →
@@ -112,9 +111,8 @@ export default function WorkoutScreen() {
       workoutStore.save(groupId, { workout: next, synced: false });
       const restChanged = next.phase?.kind === "rest" ? !(before?.phase?.kind === "rest" && before.phase.endsAt === next.phase.endsAt) : before?.phase?.kind === "rest";
       if (restChanged) {
-        // When the watch is recording (and allowed to notify), it buzzes at the end of the rest itself (a phone
-        // notification would reach the wrist too, a second buzz).
-        if (next.phase?.kind === "rest" && !watchAlerts(next.id)) {
+        // The phone always says when a rest is over (the watch only counts down).
+        if (next.phase?.kind === "rest") {
           const cur = currentSet(next)!;
           scheduleRest(new Date(next.phase.endsAt), {
             title: t("fitness:workout.restOverTitle"),
@@ -318,8 +316,6 @@ export default function WorkoutScreen() {
             <Chip label={t("fitness:workout.plus30")} onPress={() => commit(adjustRest(w, 30, new Date()))} />
           </View>
           {justDid ? <JustDid set={justDid} label={t("fitness:workout.justDid", { n: justDid.set })} step={weightStep} onEdit={(patch) => commit(editLastSet(w, e.id, patch))} /> : null}
-          <View style={{ flex: 1 }} />
-          <BigButton label={t("fitness:workout.skipRest")} height={72} onPress={() => commit(skipRest(w))} />
         </>
       ) : (
         <>

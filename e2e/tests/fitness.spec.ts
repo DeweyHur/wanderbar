@@ -63,8 +63,8 @@ test("fitness: a 3-day split, sets with a rest timer, check-in, the next day of 
   // Bench right after: its rest runs first (counted from the dips set), then set 1.
   await button(page, "Bench press").click();
   await expect(visible(page, "set-counter")).toHaveText("Next: set 1 of 2");
-  await button(page, "Skip rest").click();
-  await expect(visible(page, "set-counter")).toHaveText("Set 1 of 2");
+  // No skipping: the rest ends by itself.
+  await expect(visible(page, "set-counter")).toHaveText("Set 1 of 2", { timeout: 15_000 });
   await button(page, "Set done · rest").click();
   await expect(visible(page, "set-counter")).toHaveText("Next: set 2 of 2");
   await expect(visible(page, "rest-timer")).toHaveText(/^0:0[1-4]$/);

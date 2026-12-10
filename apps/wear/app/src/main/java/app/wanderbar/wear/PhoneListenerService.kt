@@ -77,9 +77,8 @@ class PhoneListenerService : WearableListenerService() {
                     target = msg.optStringOrNull("target"),
                 )
             Store.setCurrent(ctx, next)
-            // A rest: the watch rings at its end by itself. Anything else: no alarm pending.
-            val ends = next.endsAt
-            if (next.phase == "rest" && ends != null) RestAlarm.schedule(ctx, ends) else RestAlarm.cancel(ctx)
+            // The phone's notification says when a rest is over; the watch only counts down (no second buzz).
+            RestAlarm.cancel(ctx)
             Notes.status(ctx, next)
         }
 

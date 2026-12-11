@@ -35,6 +35,7 @@ import { fitApi, type FitnessHome } from "@/modules/fitness/api";
 import { BigButton } from "@/modules/fitness/FitnessHome";
 import { setsText, targetText, volumeText } from "@/modules/fitness/format";
 import { healthState, readWorkoutBody, saveSession } from "@/modules/fitness/health";
+import { liveNotice } from "@/modules/fitness/liveNotice";
 import { buzz, cancelRest, prepareRestAlarm, scheduleRest } from "@/modules/fitness/restAlarm";
 import { workoutStore } from "@/modules/fitness/store";
 import { watchSend } from "@/modules/fitness/watch";
@@ -90,16 +91,41 @@ export default function WorkoutScreen() {
   }, [endedAt, readBody, t]);
   useGroupLook(groupId);
 
+  /** Android: the notification that stays up for the whole workout (with the rest countdown in it). */
+  const showNotice = useCallback(
+    (x: Workout) => {
+      if (!liveNotice.supported) return;
+      if (x.endedAt) return liveNotice.hide();
+      const cur = currentSet(x);
+      const url = `wanderbar://fitness/workout?group=${groupId}`;
+      const base = { url, overTitle: t("fitness:workout.restOverTitle"), restEndsAt: 0, goText: "" };
+      if (!cur || !x.phase) return liveNotice.show({ ...base, title: x.dayName, text: t("fitness:workout.notice.list", { count: x.sets.length }), overText: "" });
+      const e = cur.exercise;
+      const at = { n: cur.set, total: cur.total };
+      const content = {
+        ...base,
+        title: e.name,
+        overText: t("fitness:workout.restOverBody", { name: e.name, ...at }),
+        goText: t("fitness:workout.notice.go", at),
+      };
+      if (x.phase.kind === "rest") return liveNotice.show({ ...content, text: t("fitness:workout.notice.resting", at), restEndsAt: Date.parse(x.phase.endsAt) });
+      if (x.phase.kind === "timed") return liveNotice.show({ ...content, text: `${t("fitness:workout.setOf", at)} · ${t("fitness:workout.holding")}` });
+      liveNotice.show({ ...content, text: `${t("fitness:workout.setOf", at)} · ${targetText(t, { ...e, weight: plannedWeight(x, e) })}` });
+    },
+    [groupId, t],
+  );
+
   useEffect(() => {
     workoutStore.load(groupId).then((s) => {
       if (!s) return setMissing(true);
       latest.current = s.workout;
       setW(s.workout);
+      showNotice(s.workout);
       setSynced(s.synced);
     });
     fitApi.home(groupId).then(setHome, () => {});
     prepareRestAlarm(t("fitness:workout.channel")).catch(() => {});
-  }, [groupId, t]);
+  }, [groupId, t, showNotice]);
 
   /** Every change: on the phone first, then to the server (which may fail at the gym; it's retried). */
   const commit = useCallback(
@@ -109,10 +135,12 @@ export default function WorkoutScreen() {
       latest.current = next;
       setW(next);
       workoutStore.save(groupId, { workout: next, synced: false });
+      showNotice(next);
       const restChanged = next.phase?.kind === "rest" ? !(before?.phase?.kind === "rest" && before.phase.endsAt === next.phase.endsAt) : before?.phase?.kind === "rest";
       if (restChanged) {
-        // The phone always says when a rest is over (the watch only counts down).
-        if (next.phase?.kind === "rest") {
+        // The phone always says when a rest is over (the watch only counts down). On Android the workout
+        // notification does it (native alarm); elsewhere a scheduled notification.
+        if (next.phase?.kind === "rest" && !liveNotice.supported) {
           const cur = currentSet(next)!;
           scheduleRest(new Date(next.phase.endsAt), {
             title: t("fitness:workout.restOverTitle"),
@@ -140,7 +168,7 @@ export default function WorkoutScreen() {
         () => setSynced(false),
       );
     },
-    [groupId, t],
+    [groupId, t, showNotice],
   );
 
   // The clock: finishes timed sets and rests, even ones that ran out while the app was closed.
@@ -227,6 +255,7 @@ export default function WorkoutScreen() {
     const cancel = async () => {
       if (!(await confirm(t("fitness:workout.cancelConfirm"), t("fitness:workout.cancelOk"), t("fitness:workout.keep")))) return;
       await cancelRest();
+      liveNotice.hide();
       watchSend({ type: "cancel", workoutId: w.id });
       await fitApi.deleteWorkout(w.id).catch(() => {});
       await workoutStore.clear(groupId);

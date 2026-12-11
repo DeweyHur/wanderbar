@@ -110,6 +110,11 @@
     "elapsed": "{{n}}분째",
     "restOverTitle": "휴식 끝",
     "restOverBody": "{{name}} · 세트 {{n}} / {{total}}",
+    "notice": {
+      "resting": "휴식 중 · 다음: 세트 {{n}} / {{total}}",
+      "go": "세트 {{n}} / {{total}} — 시작!",
+      "list": "운동 중 · {{count}}세트 완료"
+    },
     "channel": "운동 휴식 타이머",
     "today": "오늘: {{sets}}",
     "weight": "무게 ({{unit}})",

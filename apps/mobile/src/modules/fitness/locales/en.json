@@ -111,6 +111,11 @@
     "elapsed": "{{n}} min in",
     "restOverTitle": "Rest's over",
     "restOverBody": "{{name}} · set {{n}} of {{total}}",
+    "notice": {
+      "resting": "Resting · next: set {{n}} of {{total}}",
+      "go": "Set {{n}} of {{total}} — go",
+      "list": "Working out · {{count}} sets done"
+    },
     "channel": "Workout rest timer",
     "today": "Today: {{sets}}",
     "weight": "Weight ({{unit}})",

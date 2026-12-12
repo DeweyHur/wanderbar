@@ -117,19 +117,22 @@ test("trip: make an AI planning prompt from the hotels and our bookmarked places
 
 // A hotel can be stopped by more than once in a day: check in, go out, come back.
 test("trip day: the hotel goes on the route as many times as needed", async ({ page }) => {
+  // A month ahead, so the day stays a planning day (a past day is read-only and has no "Stop by" button).
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const [first, last] = [day(30), day(31)];
   await signIn(page, "Checkin");
   await openHome(page);
   const groupId = (await me(page.request)).groups[0].id;
   const post = (url: string, data: unknown) => page.request.post(url, { headers: WEB, data }).then((r) => r.json());
-  const trip = await post(`/api/groups/${groupId}/trips`, { title: "SF", startDate: "2026-12-10", endDate: "2026-12-11" });
+  const trip = await post(`/api/groups/${groupId}/trips`, { title: "SF", startDate: first, endDate: last });
   await post(`/api/trips/${trip.id}/hotels`, {
     name: "Blue Bottle Coffee",
     address: "315 Linden St, San Francisco, CA 94102",
     lat: 37.7764,
     lng: -122.4231,
     googlePlaceId: "fake-blue-bottle",
-    checkIn: "2026-12-10",
-    checkOut: "2026-12-11",
+    checkIn: first,
+    checkOut: last,
   });
   await page.goto(`/plan/${trip.days[0].planId}`);
   const rows = page.locator('[data-testid^="stop-row-"]').filter({ visible: true });

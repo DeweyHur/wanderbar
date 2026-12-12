@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";

@@ -23,7 +23,8 @@ import {
   type DoneSet,
   type Workout,
 } from "@wanderbar/route";
-import { Stack, router, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";

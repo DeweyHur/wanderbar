@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";

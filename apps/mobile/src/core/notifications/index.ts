@@ -1,7 +1,7 @@
 import { fixedReminders, reminderSchedule, type FixedReminder, type FixedStop, type ReminderDay } from "@wanderbar/route";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
+import { router } from "@/core/router";
 import i18n from "@/core/i18n";
 import { Platform } from "react-native";
 import { api, onApiMutation } from "@/core/api";

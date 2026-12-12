@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SignIn } from "@/components/SignIn";

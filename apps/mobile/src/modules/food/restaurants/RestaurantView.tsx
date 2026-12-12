@@ -1,5 +1,6 @@
 import { formatPrice, Links, parsePrice } from "@wanderbar/route";
-import { Stack, router, useFocusEffect } from "expo-router";
+import { Stack, useFocusEffect } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Linking, Pressable, View } from "react-native";

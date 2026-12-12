@@ -12,3 +12,9 @@
   before the builds are there: people would be sent to a store that has nothing newer.
 - A change that needs a DB migration: push to a branch first, migrate production only when Dewey says so
   ("마이그레이션 해줘"), then merge to main.
+
+## Mobile navigation
+- Import `router` from `@/core/router`, never from "expo-router". Expo Router's own `router` throws a fatal
+  "imperative router is unavailable before the first render has finished" whenever the navigation container
+  isn't bound at that moment (crashed Android 0.19.1/0.19.2 on a button tap); ours goes through `useRouter()`'s
+  queue, bound by `<BindRouter />` in `app/_layout.tsx`, and waits instead of throwing.

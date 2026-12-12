@@ -1,9 +1,5 @@
-import {
-  Stack,
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-} from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, View } from "react-native";

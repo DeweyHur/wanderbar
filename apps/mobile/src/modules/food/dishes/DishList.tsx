@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router } from "@/core/router";
 import { parseTime } from "../route/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

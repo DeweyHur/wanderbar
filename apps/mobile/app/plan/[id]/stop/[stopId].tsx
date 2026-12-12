@@ -1,5 +1,6 @@
 import { Links, parseSharedText, TESLA_FORMATS, teslaShareText, type Destination } from "@wanderbar/route";
-import { Stack, router, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";

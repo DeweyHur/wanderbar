@@ -1,7 +1,8 @@
 // Crash reporting first, so errors while the rest of the app loads are reported too.
 import "@/core/crashReporter";
 import "@/core/i18n";
-import { Stack, router, usePathname } from "expo-router";
+import { Stack, usePathname } from "expo-router";
+import { BindRouter, router } from "@/core/router";
 import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
@@ -88,11 +89,15 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 export default function RootLayout() {
   // The round fonts are bundled with the app; wait for them so nothing flashes in a system font.
   const [fontsReady, fontError] = useFonts({ Jua_400Regular, GowunDodum_400Regular });
-  if (!fontsReady && !fontError) return null;
   return (
-    <ThemeProvider>
-      <AppStack />
-    </ThemeProvider>
+    <>
+      <BindRouter />
+      {fontsReady || fontError ? (
+        <ThemeProvider>
+          <AppStack />
+        </ThemeProvider>
+      ) : null}
+    </>
   );
 }
 

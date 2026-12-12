@@ -1,5 +1,6 @@
 import { GroupBar } from "@/components/GroupSwitcher";
-import { Stack, router, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -1,5 +1,6 @@
 import { CHECK_KEYS, QUICK, ROOMS, SCORE_KEYS, type Room } from "@wanderbar/route";
-import { Stack, router, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Pressable, ScrollView, View } from "react-native";

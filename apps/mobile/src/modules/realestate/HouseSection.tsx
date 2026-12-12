@@ -1,5 +1,6 @@
 import { CHECK_KEYS, pricePerSqft, SCORE_KEYS, scoreAverage } from "@wanderbar/route";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, View } from "react-native";

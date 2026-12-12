@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router } from "@/core/router";
 import { useTranslation } from "react-i18next";
 import { Image, Linking, Pressable, View } from "react-native";
 import { Card, Chip, useColors, Text } from "@/components/ui";

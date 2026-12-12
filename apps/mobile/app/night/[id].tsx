@@ -1,6 +1,7 @@
 import { Attendance, playerWarning } from "@/modules/boardgame/Attendance";
 import { GroupBar } from "@/components/GroupSwitcher";
-import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router } from "@/core/router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";

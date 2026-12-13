@@ -14,7 +14,7 @@ import { BeenChoice } from "@/modules/food/restaurants/BeenChoice";
 import { routeApi, type PlanSummary } from "@/modules/food/route/api";
 import { planLabel, today } from "@/modules/food/route/dates";
 import { DayPicker } from "@/modules/food/route/DayPicker";
-import { parseSharedPlace, type ParsedPlace } from "@wanderbar/route";
+import { isListingShortLink, type ListingAddress, type ParsedPlace, parseSharedPlace } from "@wanderbar/route";
 import { api } from "@/core/api";
 import type { PlaceDetails } from "@/modules/food/route/google";
 import { FormScroll } from "@/components/FormScroll";
@@ -69,6 +69,24 @@ export default function ShareScreen() {
       live = false;
     };
   }, [gmapsUrl, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The Redfin app shares only a short link (redf.in/…): the server follows it to the listing's address.
+  const shortListing = place?.source === "other" && isListingShortLink(raw) ? raw : "";
+  useEffect(() => {
+    if (!shortListing || !signedIn) return;
+    let live = true;
+    setLooking(true);
+    api<{ listing: ListingAddress | null }>("/api/places/listing", { body: { url: shortListing } })
+      .then(({ listing: l }) => {
+        if (!live || !l) return;
+        setPlace((p) => (p ? { ...p, name: p.name.trim() || l.street, address: p.address.trim() || l.address, source: "listing", listingUrl: l.url } : p));
+      })
+      .catch(() => {})
+      .finally(() => live && setLooking(false));
+    return () => {
+      live = false;
+    };
+  }, [shortListing, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const groups = state.status === "signedIn" ? state.groups : null;
   useEffect(() => {
@@ -156,7 +174,7 @@ export default function ShareScreen() {
         <View style={{ gap: 6 }}>
           <BeenChoice value={visitedOn} onChange={setVisitedOn} />
           <Button label={t("food:restaurant.saveRestaurant")} busy={busy === "restaurant"} disabled={!!busy || !place.name.trim()} onPress={saveRestaurant} />
-          <Body muted>{t("food:restaurant.saveRestaurantHint")}</Body>
+          <Body muted>{place.source === "listing" ? t("food:share.saveHouseHint") : t("food:restaurant.saveRestaurantHint")}</Body>
         </View>
       )}
       {place && groupId && plans && !routes && (

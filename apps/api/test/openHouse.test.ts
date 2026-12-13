@@ -115,3 +115,28 @@ describe("open houses in the route", () => {
     expect((await updateProperty(db, a.id, friend, { stage: "rejected", rejectReason: "freeway noise" })).rejectReason).toBe("freeway noise");
   });
 });
+
+describe("Redfin short links (redf.in)", () => {
+  const redirect = (to: string) => new Response(null, { status: 301, headers: { location: to } });
+  it("are followed to the listing (only the Location header), and other hosts are never fetched", async () => {
+    const { listingFromLink } = await import("@/lib/shortLinks");
+    const seen: string[] = [];
+    const f = (async (url: string) => {
+      seen.push(url);
+      return redirect("https://www.redfin.com/CA/Buena-Park/7026-Oregon-St-90621/home/112727202?utm_source=android_share");
+    }) as unknown as typeof fetch;
+    expect(await listingFromLink("Check out this home on Redfin https://redf.in/q9F5qx", f)).toMatchObject({
+      source: "redfin",
+      address: "7026 Oregon St, Buena Park, CA 90621",
+      url: "https://www.redfin.com/CA/Buena-Park/7026-Oregon-St-90621/home/112727202",
+    });
+    expect(seen).toEqual(["https://redf.in/q9F5qx"]);
+    // A full listing link needs no fetch; a plain link isn't a listing.
+    expect(await listingFromLink("https://www.zillow.com/homedetails/1234-W-Main-St-Torrance-CA-90501/1_zpid/", f)).toMatchObject({ city: "Torrance" });
+    expect(await listingFromLink("https://example.com/x", f)).toBeNull();
+    expect(seen).toHaveLength(1);
+    // A redirect somewhere else stops there (not followed, not a listing).
+    const g = (async () => redirect("https://evil.example/CA/X/1-A-St-90000/home/1")) as unknown as typeof fetch;
+    expect(await listingFromLink("https://redf.in/zzz", g)).toBeNull();
+  });
+});

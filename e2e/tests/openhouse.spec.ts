@@ -92,3 +92,17 @@ test("a shared Zillow listing goes into today's route; the stop records the visi
   await expect(button(friend, "Edit my visit")).toHaveCount(0);
   await ctx.close();
 });
+
+test("the Redfin app's short link (redf.in) fills the house's address and saves it as a house", async ({ page }) => {
+  await signIn(page, "Redfin");
+  await openHome(page);
+  await openMore(page);
+  await button(page, "Add from a link").click();
+  await page.getByLabel("Paste a Google Maps or Yelp share").fill("https://redf.in/oregon");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("7026 Oregon St");
+  await expect(page.getByLabel("Address", { exact: true })).toHaveValue("7026 Oregon St, Buena Park, CA 90621");
+  await expect(page.getByText("Saved as a house to see", { exact: false }).filter({ visible: true })).toBeVisible();
+  await button(page, "Save as a place").click();
+  await expect(page.getByTestId("place-type").filter({ visible: true })).toContainText("House to see");
+  await expect(button(page, "Redfin")).toBeVisible();
+});

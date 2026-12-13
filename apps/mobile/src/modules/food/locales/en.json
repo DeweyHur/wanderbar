@@ -226,7 +226,8 @@
     "tesla": "Tesla",
     "more": "More…",
     "kakaoNoApp": "KakaoTalk isn't installed, so the share menu opened instead",
-    "findingAddress": "Finding the address…"
+    "findingAddress": "Finding the address…",
+    "saveHouseHint": "Saved as a house to see (🏡), with its listing link."
   },
   "visit": {
     "title": "Visits",

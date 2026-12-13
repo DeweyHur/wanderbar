@@ -85,3 +85,13 @@ describe("parseSharedPlace with a listing link", () => {
     expect(parseSharedPlace("https://www.zillow.com/torrance-ca/").source).toBe("other");
   });
 });
+
+describe("isListingShortLink", () => {
+  it("the Redfin app's redf.in share link (alone or in a sentence)", async () => {
+    const { isListingShortLink } = await import("../src");
+    expect(isListingShortLink("https://redf.in/q9F5qx")).toBe(true);
+    expect(isListingShortLink("Check out this home on Redfin: https://redf.in/q9F5qx")).toBe(true);
+    expect(isListingShortLink("https://www.redfin.com/CA/Hawthorne/13915-Cerise-Ave-90250/home/7")).toBe(false);
+    expect(isListingShortLink("https://maps.app.goo.gl/abc")).toBe(false);
+  });
+});

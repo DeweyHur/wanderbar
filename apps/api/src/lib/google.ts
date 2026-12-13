@@ -206,6 +206,7 @@ const FAKE_PLACES: PlaceDetails[] = [
 export const FAKE_SHORT_LINKS: Record<string, string> = {
   "https://yelp.to/mensho": "https://www.yelp.com/biz/mensho-tokyo-san-francisco?utm_source=ishare",
   "https://maps.app.goo.gl/mensho": "https://www.google.com/maps/place/Mensho+Tokyo/@37.7866,-122.4146,17z",
+  "https://redf.in/oregon": "https://www.redfin.com/CA/Buena-Park/7026-Oregon-St-90621/home/112727202?utm_source=android_share",
 };
 const fake = {
   autocomplete: (input: string, origin: LatLng | null): Suggestion[] =>

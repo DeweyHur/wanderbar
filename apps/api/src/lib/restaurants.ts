@@ -1,4 +1,4 @@
-import { parseListingUrl } from "@wanderbar/route";
+import { isListingShortLink, parseListingUrl } from "@wanderbar/route";
 import { ensureHome, homeAt } from "./realestate";
 import { categoryFromGoogleType, coordsFromMapsUrl, isFoodCategory, isPlaceType, placeQuery, placeTypeFromGoogle, yelpAlias, type PlaceType } from "@wanderbar/route";
 import { cleanTags, setTags, tagsByItem } from "./tags";
@@ -11,7 +11,7 @@ import { requireMember } from "./groups";
 import { displayName, notifyGroup, ratingNews, recently } from "./push";
 import { coverPhotos, deletePhotoFilesOf } from "./photos";
 import { isDay } from "./plans";
-import { resolveShortLink } from "./shortLinks";
+import { listingFromLink, resolveShortLink } from "./shortLinks";
 import { findYelpUrl, yelpAvailable } from "./yelp";
 
 /**
@@ -176,7 +176,7 @@ async function saveRestaurant(db: Db, groupId: string, userId: string, input: Ne
   if (input.placeType !== undefined && !isPlaceType(input.placeType)) throw badRequest("restaurant.type_invalid");
   let name = (input.name ?? "").trim();
   let address = (input.address ?? "").trim();
-  const listing = input.listingUrl?.trim() ? parseListingUrl(input.listingUrl) : null;
+  const listing = input.listingUrl?.trim() ? await listingFromLink(input.listingUrl) : null;
   if (input.listingUrl?.trim() && !listing) throw badRequest("property.link_unreadable");
   if (listing) {
     name ||= listing.street;
@@ -824,7 +824,7 @@ export async function fileStopAsRestaurant(
   if (stop.itemId) return stop.itemId;
   let type: PlaceType | null = null;
   let details: PlaceDetails | null = null;
-  if (stop.listingUrl && parseListingUrl(stop.listingUrl)) type = "home";
+  if (stop.listingUrl && (parseListingUrl(stop.listingUrl) || isListingShortLink(stop.listingUrl))) type = "home";
   else if (stop.googlePlaceId && googleAvailable()) {
     try {
       details = await placeDetails(stop.googlePlaceId, null);

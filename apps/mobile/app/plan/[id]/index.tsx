@@ -1,4 +1,4 @@
-import { formatDistance, hoursStatusFromText, Links, parseSharedPlace } from "@wanderbar/route";
+import { formatDistance, hoursStatusFromText, isListingShortLink, Links, type ListingAddress, parseSharedPlace } from "@wanderbar/route";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { router } from "@/core/router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -8,6 +8,7 @@ import { Body, Button, Card, Chip, ErrorText, Field, Loading, useColors, Text } 
 import { errorText } from "@/core/errors";
 import { confirm } from "@/core/platform/confirm";
 import { HoursBadge } from "@/modules/food/route/HoursBadge";
+import { api } from "@/core/api";
 import { routeApi, type Plan, type Stop } from "@/modules/food/route/api";
 import { formatDuration } from "@/modules/food/route/format";
 import { useGoogleAvailable, type PlaceDetails } from "@/modules/food/route/google";
@@ -273,7 +274,11 @@ function LivePlan({ plan, setPlan, future }: ViewProps & { future: boolean }) {
     const text = quick.trim();
     if (!text) return;
     setAdding(true);
-    const stops = /https?:\/\//.test(text)
+    // A Redfin short link (redf.in/…): the server reads the house's address from where it leads.
+    const listing = isListingShortLink(text) ? await api<{ listing: ListingAddress | null }>("/api/places/listing", { body: { url: text } }).then((r) => r.listing, () => null) : null;
+    const stops = listing
+      ? [{ name: listing.street, address: listing.address, listingUrl: listing.url }]
+      : /https?:\/\//.test(text)
       ? [
           (({ name, address, mapsUrl, yelpUrl, listingUrl }) => ({ name: name || address || "📍", address, mapsUrl, yelpUrl, ...(listingUrl ? { listingUrl } : {}) }))(
             parseSharedPlace(text),

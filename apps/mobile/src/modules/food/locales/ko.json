@@ -226,7 +226,8 @@
     "tesla": "테슬라",
     "more": "더보기…",
     "kakaoNoApp": "카카오톡이 없어서 공유 메뉴를 열었어요",
-    "findingAddress": "주소 찾는 중…"
+    "findingAddress": "주소 찾는 중…",
+    "saveHouseHint": "매물(🏡)로 저장하고 매물 링크를 붙여 둬요."
   },
   "visit": {
     "title": "방문 기록",

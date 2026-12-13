@@ -131,6 +131,14 @@ export function parseListingUrl(text: string): ListingAddress | null {
   return null;
 }
 
+/**
+ * A listing site's short share link (the Redfin app shares redf.in/…): the address is only in the page it
+ * redirects to, so the server follows it first.
+ */
+export function isListingShortLink(text: string): boolean {
+  return /^https?:\/\/(redf\.in)\/\S+/i.test((firstUrl(text) ?? text).trim());
+}
+
 /** Which listing site a link is from (for the link chip), or null. */
 export function listingSource(url: string): ListingSource | null {
   const u = clean(url);

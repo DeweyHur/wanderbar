@@ -43,6 +43,13 @@ function key() {
   return k;
 }
 
+/** Google answered with an error; `googleStatus` is its HTTP status (our API still answers 502). */
+export class GoogleError extends HttpError {
+  constructor(public readonly googleStatus: number) {
+    super(502, "google.failed");
+  }
+}
+
 async function call<T>(f: Fetch, url: string, init: RequestInit & { fieldMask?: string }): Promise<T> {
   const res = await f(url, {
     ...init,
@@ -55,7 +62,7 @@ async function call<T>(f: Fetch, url: string, init: RequestInit & { fieldMask?: 
   const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
   if (!res.ok) {
     console.error("[google]", res.status, data.error?.message);
-    throw new HttpError(502, "google.failed");
+    throw new GoogleError(res.status);
   }
   return data;
 }
@@ -133,17 +140,45 @@ export async function placeDetails(placeId: string, sessionToken: string | null,
   };
 }
 
+/**
+ * Google no longer takes this photo name. Photo names go stale (Google answers 400 "The photo resource in
+ * the request is invalid. Please retrieve it from Places API endpoints."), so a stored one must be
+ * fetched again from the place: see placePhotoName.
+ */
+export class PhotoExpired extends HttpError {
+  constructor() {
+    super(404, "google.photo_expired");
+  }
+}
+
 /** A short-lived public image URL for a Places photo (the key stays on the server). */
 export async function photoUrl(photoName: string, maxWidthPx = 1000, f: Fetch = fetch): Promise<string> {
   if (!/^places\/[^/]+\/photos\/[^/]+$/.test(photoName)) throw new HttpError(400, "bad_request");
-  if (googleFakeEnabled()) return "/favicon.ico";
+  if (googleFakeEnabled()) {
+    if (photoName.endsWith("/photos/expired")) throw new PhotoExpired();
+    return "/favicon.ico";
+  }
   const data = await call<{ photoUri?: string }>(
     f,
     `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`,
     { method: "GET" },
-  );
+  ).catch((e: unknown) => {
+    // The name passed our shape check, so a 400 or 404 from Google means the name itself has gone stale.
+    if (e instanceof GoogleError && (e.googleStatus === 400 || e.googleStatus === 404)) throw new PhotoExpired();
+    throw e;
+  });
   if (!data.photoUri) throw new HttpError(404, "not_found");
   return data.photoUri;
+}
+
+/** The place's current first photo name (asks Google for photos only), or "" when it has none. */
+export async function placePhotoName(placeId: string, f: Fetch = fetch): Promise<string> {
+  if (googleFakeEnabled()) return fake.details(placeId).photoName;
+  const data = await call<{ photos?: { name: string }[] }>(f, `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
+    method: "GET",
+    fieldMask: "photos",
+  });
+  return data.photos?.[0]?.name ?? "";
 }
 
 /**

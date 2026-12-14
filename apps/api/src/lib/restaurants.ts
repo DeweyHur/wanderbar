@@ -6,7 +6,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { eventDetails, externalLinks, groups, items, menuDetails, planStops, ratings, restaurantDetails, users, visits } from "../db/schema";
 import { badRequest, forbidden, HttpError, notFound } from "./errors";
-import { findPlaceId, googleAvailable, photoUrl, placeDetails, type PlaceDetails } from "./google";
+import { findPlaceId, googleAvailable, PhotoExpired, photoUrl, placeDetails, placePhotoName, type Fetch, type PlaceDetails } from "./google";
 import { requireMember } from "./groups";
 import { displayName, notifyGroup, ratingNews, recently } from "./push";
 import { coverPhotos, deletePhotoFilesOf } from "./photos";
@@ -762,11 +762,23 @@ export async function restaurantsInGroup(db: Db, groupId: string, ids: string[])
   return rows.map((r) => r.id);
 }
 
-/** A fresh image URL for the restaurant's cover photo (from Google Places). */
-export async function restaurantPhotoUrl(db: Db, id: string, userId: string) {
+/**
+ * A fresh image URL for the restaurant's cover photo (from Google Places).
+ * The stored photo name goes stale after a while; then it asks the place for its current photo,
+ * saves that, and tries once more (or forgets the photo when the place has none now).
+ */
+export async function restaurantPhotoUrl(db: Db, id: string, userId: string, f: Fetch = fetch) {
   const { detail } = await memberRestaurant(db, id, userId);
   if (!detail.photoName || !googleAvailable()) throw notFound("restaurant.no_photo");
-  return photoUrl(detail.photoName);
+  try {
+    return await photoUrl(detail.photoName, undefined, f);
+  } catch (e) {
+    if (!(e instanceof PhotoExpired)) throw e;
+  }
+  const fresh = detail.googlePlaceKey ? await placePhotoName(detail.googlePlaceKey, f) : "";
+  await db.update(restaurantDetails).set({ photoName: fresh || null }).where(eq(restaurantDetails.itemId, id));
+  if (!fresh || fresh === detail.photoName) throw notFound("restaurant.no_photo");
+  return photoUrl(fresh, undefined, f);
 }
 
 /** "I went here" by hand, now or at a given time. */

@@ -402,6 +402,21 @@ describe("route stops become restaurants; visits", () => {
     expect(await status(restaurantPhotoUrl(db, restaurant.id, outsider))).toBe(404);
   });
 
+  it("a stale Google photo name is fetched again from the place and saved", async () => {
+    const { restaurant } = await createRestaurant(db, groupId, me, { googlePlaceId: "fake-mensho" });
+    const setPhoto = (photoName: string) => db.update(restaurantDetails).set({ photoName }).where(eq(restaurantDetails.itemId, restaurant.id));
+    const stored = async () => (await db.select().from(restaurantDetails).where(eq(restaurantDetails.itemId, restaurant.id)))[0].photoName;
+    await setPhoto("places/fake-mensho/photos/expired");
+    expect(await restaurantPhotoUrl(db, restaurant.id, me)).toBe("/favicon.ico");
+    expect(await stored()).toBe("places/fake-mensho/photos/p1");
+
+    // The place has no photo any more: 404, and the photo is forgotten (no more Google calls for it).
+    const { restaurant: park } = await createRestaurant(db, groupId, me, { googlePlaceId: "fake-ggp" });
+    await db.update(restaurantDetails).set({ photoName: "places/fake-ggp/photos/expired" }).where(eq(restaurantDetails.itemId, park.id));
+    expect(await status(restaurantPhotoUrl(db, park.id, me))).toBe(404);
+    expect((await getRestaurant(db, park.id, me)).hasPhoto).toBe(false);
+  });
+
   it("knows food places from Google types", () => {
     for (const t of ["restaurant", "korean_restaurant", "cafe", "coffee_shop", "bar", "bakery", "fast_food_restaurant", "ice_cream_shop", "steak_house"]) expect(isFoodPlace(t)).toBe(true);
     for (const t of ["park", "museum", "tourist_attraction", "gas_station", "", null]) expect(isFoodPlace(t)).toBe(false);

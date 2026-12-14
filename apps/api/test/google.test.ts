@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { autocomplete, computeRoute, findPlaceId, googleFakeEnabled, placeDetails, zipCenter, type Fetch } from "@/lib/google";
+import { autocomplete, computeRoute, findPlaceId, googleFakeEnabled, PhotoExpired, photoUrl, placeDetails, placePhotoName, zipCenter, type Fetch } from "@/lib/google";
 
 const calls: { url: string; init: RequestInit }[] = [];
 const fakeFetch = (body: unknown, status = 200): Fetch =>
@@ -86,6 +86,22 @@ describe("server-side Google", () => {
     expect(JSON.parse(calls[0].init.body as string)).toMatchObject({ textQuery: "Mensho Tokyo, 672 Geary St", pageSize: 1 });
     expect(await findPlaceId("nowhere", null, fakeFetch({}))).toBeNull();
     expect(await findPlaceId("  ", null, fakeFetch({}))).toBeNull();
+  });
+
+  it("photos: a fresh image URL; a stale photo name is told apart from other Google errors", async () => {
+    expect(await photoUrl("places/p9/photos/abc", 800, fakeFetch({ photoUri: "https://lh3.example/img" }))).toBe("https://lh3.example/img");
+    expect(calls[0].url).toBe("https://places.googleapis.com/v1/places/p9/photos/abc/media?maxWidthPx=800&skipHttpRedirect=true");
+    const stale = fakeFetch({ error: { message: "The photo resource in the request is invalid. Please retrieve it from Places API endpoints." } }, 400);
+    await expect(photoUrl("places/p9/photos/abc", 800, stale)).rejects.toBeInstanceOf(PhotoExpired);
+    await expect(photoUrl("places/p9/photos/abc", 800, fakeFetch({}, 500))).rejects.toMatchObject({ status: 502, code: "google.failed" });
+    await expect(photoUrl("../secrets", 800, fakeFetch({}))).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("asks a place for its current photo only", async () => {
+    expect(await placePhotoName("p9", fakeFetch({ photos: [{ name: "places/p9/photos/new" }, { name: "places/p9/photos/other" }] }))).toBe("places/p9/photos/new");
+    expect(calls[0].url).toBe("https://places.googleapis.com/v1/places/p9");
+    expect(header(0, "X-Goog-FieldMask")).toBe("photos");
+    expect(await placePhotoName("p9", fakeFetch({}))).toBe("");
   });
 
   it("no key: 503 google.unavailable; Google errors: 502", async () => {

@@ -775,10 +775,20 @@ export async function restaurantPhotoUrl(db: Db, id: string, userId: string, f: 
   } catch (e) {
     if (!(e instanceof PhotoExpired)) throw e;
   }
-  const fresh = detail.googlePlaceKey ? await placePhotoName(detail.googlePlaceKey, f) : "";
-  await db.update(restaurantDetails).set({ photoName: fresh || null }).where(eq(restaurantDetails.itemId, id));
-  if (!fresh || fresh === detail.photoName) throw notFound("restaurant.no_photo");
-  return photoUrl(fresh, undefined, f);
+  try {
+    const fresh = detail.googlePlaceKey ? await placePhotoName(detail.googlePlaceKey, f) : "";
+    await db.update(restaurantDetails).set({ photoName: fresh || null }).where(eq(restaurantDetails.itemId, id));
+    if (!fresh || fresh === detail.photoName) {
+      console.warn("[photo] stale photo name; the place has no newer photo", id);
+      throw notFound("restaurant.no_photo");
+    }
+    const url = await photoUrl(fresh, undefined, f);
+    console.warn("[photo] stale photo name refreshed", id);
+    return url;
+  } catch (e) {
+    if (!(e instanceof HttpError && e.code === "restaurant.no_photo")) console.error("[photo] refresh failed", id, e instanceof HttpError ? e.code : e);
+    throw e;
+  }
 }
 
 /** "I went here" by hand, now or at a given time. */

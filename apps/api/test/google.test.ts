@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { autocomplete, computeRoute, findPlaceId, googleFakeEnabled, PhotoExpired, photoUrl, placeDetails, placePhotoName, zipCenter, type Fetch } from "@/lib/google";
 
 const calls: { url: string; init: RequestInit }[] = [];
@@ -92,7 +92,14 @@ describe("server-side Google", () => {
     expect(await photoUrl("places/p9/photos/abc", 800, fakeFetch({ photoUri: "https://lh3.example/img" }))).toBe("https://lh3.example/img");
     expect(calls[0].url).toBe("https://places.googleapis.com/v1/places/p9/photos/abc/media?maxWidthPx=800&skipHttpRedirect=true");
     const stale = fakeFetch({ error: { message: "The photo resource in the request is invalid. Please retrieve it from Places API endpoints." } }, 400);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(photoUrl("places/p9/photos/abc", 800, stale)).rejects.toBeInstanceOf(PhotoExpired);
+    // A stale name is handled by the caller, so it is a warning, not an error report.
+    expect(errors).not.toHaveBeenCalled();
+    expect(warnings).toHaveBeenCalledWith("[google]", 400, expect.stringContaining("photo resource"));
+    errors.mockRestore();
+    warnings.mockRestore();
     await expect(photoUrl("places/p9/photos/abc", 800, fakeFetch({}, 500))).rejects.toMatchObject({ status: 502, code: "google.failed" });
     await expect(photoUrl("../secrets", 800, fakeFetch({}))).rejects.toMatchObject({ status: 400 });
   });

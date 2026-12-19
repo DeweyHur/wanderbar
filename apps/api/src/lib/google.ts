@@ -50,18 +50,20 @@ export class GoogleError extends HttpError {
   }
 }
 
-async function call<T>(f: Fetch, url: string, init: RequestInit & { fieldMask?: string }): Promise<T> {
+async function call<T>(f: Fetch, url: string, init: RequestInit & { fieldMask?: string; expected?: number[] }): Promise<T> {
+  const { fieldMask, expected, ...rest } = init;
   const res = await f(url, {
-    ...init,
+    ...rest,
     headers: {
       "Content-Type": "application/json",
       "X-Goog-Api-Key": key(),
-      ...(init.fieldMask ? { "X-Goog-FieldMask": init.fieldMask } : {}),
+      ...(fieldMask ? { "X-Goog-FieldMask": fieldMask } : {}),
     },
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
   if (!res.ok) {
-    console.error("[google]", res.status, data.error?.message);
+    // An answer the caller handles (e.g. a stale photo name) is a warning, so error reports show real failures only.
+    (expected?.includes(res.status) ? console.warn : console.error)("[google]", res.status, data.error?.message);
     throw new GoogleError(res.status);
   }
   return data;
@@ -161,7 +163,7 @@ export async function photoUrl(photoName: string, maxWidthPx = 1000, f: Fetch = 
   const data = await call<{ photoUri?: string }>(
     f,
     `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`,
-    { method: "GET" },
+    { method: "GET", expected: [400, 404] },
   ).catch((e: unknown) => {
     // The name passed our shape check, so a 400 or 404 from Google means the name itself has gone stale.
     if (e instanceof GoogleError && (e.googleStatus === 400 || e.googleStatus === 404)) throw new PhotoExpired();
